@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object Worlds — Jo Beomjun</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Cover -->
+<section class="page cover" id="cover">
+  <p class="cover-note">AI Exploration Note</p>
+  <h1 class="cover-title"><span>Object</span><span>Worlds</span></h1>
+  <p class="cover-name">Jo Beomjun</p>
+</section>
+
+<!-- P1 Discovery -->
+<section class="page" id="discovery">
+  <div class="head">
+    <div class="head-title reveal">
+      <p class="eyebrow">Discovery</p>
+      <h2>Apple Object Tracking<br>실물 움직임에 반응하는 가상 공간</h2>
+    </div>
+    <div class="head-body reveal">
+      <p>Apple Object Tracking은 실물 객체를 식별하고 위치와 움직임을 추적하는 기술입니다. 2026년 움직이는 객체의 추적 기능이 확장되고 iPhone에서도 활용할 수 있게 되면서, 실물의 움직임을 가상 콘텐츠의 반응으로 연결할 가능성에 주목했습니다.</p>
+    </div>
+  </div>
+  <div class="cases">
+    <figure class="reveal">
+      <div class="media media-wide" data-asset="p1.case01" data-label="CASE 01 영상"></div>
+      <figcaption><strong>CASE 01 — Independent Developer</strong>서로 다른 실물 객체의 구별과 움직임 추적</figcaption>
+    </figure>
+    <figure class="reveal">
+      <div class="media media-wide" data-asset="p1.case02" data-label="CASE 02 영상"></div>
+      <figcaption><strong>CASE 02 — Apple Official</strong>손전등의 움직임에 따른 가상 조명의 변화</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- P2 Experiment -->
+<section class="page" id="experiment">
+  <div class="head">
+    <div class="head-title reveal">
+      <p class="eyebrow">Experiment</p>
+      <h2>실험으로 확인한<br>실물 인터랙션의 가능성</h2>
+    </div>
+    <div class="head-body head-body-2 reveal">
+      <p><strong>가능성</strong> Apple Object Tracking의 객체 식별 및 움직임 추적 기술에 가상 요소가 반응하는 기능을 추가해 Xcode로 iPhone 테스트 앱을 제작하고 실험했습니다. 이를 통해 실물 객체의 종류와 움직임에 따라 가상 콘텐츠를 변화시킬 수 있다는 가능성을 확인했습니다.</p>
+      <p><strong>한계.</strong> 객체를 사전에 등록해야 했으며, 심한 가림이나 빠른 움직임에서는 객체 추적이 끊기는 경우가 있었습니다. 특히 물체를 손에 들고 멈춘 상태와 내려놓은 상태가 구분되지 않아, 실제 상호작용을 위해서는 추적 정보 외에 행동 상태를 판단하는 설계가 필요함을 확인했습니다.</p>
+    </div>
+  </div>
+  <div class="phones">
+    <figure class="reveal">
+      <div class="media media-phone" data-asset="p2.identify" data-label="Identify 영상"></div>
+      <figcaption><strong>Identify</strong>서로 다른 실물 객체 A·B의 개별 인식</figcaption>
+    </figure>
+    <figure class="reveal">
+      <div class="media media-phone" data-asset="p2.track" data-label="Track 영상"></div>
+      <figcaption><strong>Track</strong>객체의 이동에 따른 위치와 움직임 추적</figcaption>
+    </figure>
+    <figure class="reveal">
+      <div class="media media-phone" data-asset="p2.respond" data-label="Respond 영상"></div>
+      <figcaption><strong>Respond</strong>객체의 종류와 움직임에 따른 가상 요소의 변화</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- P3 Insight -->
+<section class="page" id="insight">
+  <div class="head head-low">
+    <div class="head-title reveal">
+      <p class="eyebrow">Insight</p>
+      <h2>일상의 자연스러운 행동에서<br>이어지는 가상 경험</h2>
+    </div>
+    <div class="head-body reveal">
+      <p>우리는 일상에서 수많은 사물을 무심코 집고, 움직이고, 살펴봅니다. 이러한 익숙한 행동이 가상 콘텐츠와 연결된다면, 사람들은 화면을 조작하는 대신 사물을 다루는 방식으로 새로운 장면을 발견하고 그 변화를 만들어갈 수 있습니다.</p>
+    </div>
+  </div>
+  <figure class="insight-graphic reveal">
+    <canvas id="insightCanvas" role="img" aria-label="실물을 들어 올리고 기울이면 가상 형태가 함께 펼쳐지고 기우는 그림"></canvas>
+    <figcaption><span>실물</span><span>가상</span></figcaption>
+  </figure>
+</section>
+
+<!-- P4 Brand Application: 글라스 진입 → 매장 → 제품 A/B 인터랙션 (한 화면에 고정) -->
+<section class="pin" id="application">
+ <div class="pin-inner">
+  <div class="stage" id="stage" data-state="explore">
+    <div class="head head-low stage-head">
+      <div class="head-title reveal">
+        <p class="eyebrow">Brand Application</p>
+        <h2>제품의 선택에 따라<br>달라지는 가상 공간</h2>
+      </div>
+      <div class="head-body reveal">
+        <p>제품마다 담긴 콘셉트와 메시지를 단순히 시각적으로 보여주는 것을 넘어, 직접 체험할 수 있는 공간으로 확장할 수 있습니다.</p>
+        <p>실물 제품을 집으면 각 제품의 세계관을 반영한 가상 공간이 펼쳐지고, 움직임에 따라 공간의 연출이 변화하는 AR 아이웨어 기반의 새로운 브랜드 경험, OBJECT WORLDS를 제안합니다.</p>
+      </div>
+    </div>
+    <div class="store" id="store">
+      <div class="store-floor"></div>
+      <div class="plinth" data-for="A"></div>
+      <div class="plinth" data-for="B"></div>
+      <span class="stage-tag stage-tag-store">기본 매장 (임시)</span>
+    </div>
+    <canvas class="world" id="world"></canvas>
+    <span class="stage-tag stage-tag-world" id="worldTag"></span>
+    <button class="drop" id="drop" type="button" tabindex="-1">내려놓기</button>
+    <button class="product product-a" data-id="A" type="button" aria-label="제품 A 집기"><i></i><span>Product A</span></button>
+    <button class="product product-b" data-id="B" type="button" aria-label="제품 B 집기"><i></i><span>Product B</span></button>
+    <ol class="steps" aria-hidden="true">
+      <li data-step="explore">01 Explore</li>
+      <li data-step="pickup">02 Pick Up</li>
+      <li data-step="interact">03 Interact</li>
+      <li data-step="return">04 Return</li>
+    </ol>
+    <p class="concept">Concept Simulation</p>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </div>
+  <div class="glasses" id="glasses" aria-hidden="true">
+    <div class="g-frame" id="g1"></div>
+    <div class="g-frame" id="g3"></div>
+  </div>
+  <!-- P5 Experience Value: 매장/가상 공간이 흐려진 위에 나타납니다 -->
+  <div class="value" id="value">
+  <div class="value-cols">
+      <div class="">
+        <p class="eyebrow">For User</p>
+        <h2>수동적인 감상에서<br>능동적인 탐색으로</h2>
+        <p class="body">방문객은 브랜드가 제시하는 콘텐츠를 감상하는 데 그치지 않고, 제품과 직접 상호작용하며 자신만의 방식으로 브랜드의 세계관을 탐색하고 경험할 수 있습니다.</p>
+      </div>
+      <div class="">
+        <p class="eyebrow">For Brand</p>
+        <h2>방문객의 참여로<br>확장되는 브랜드 콘텐츠</h2>
+        <p class="body">브랜드는 실물 제품을 새로운 인터랙티브 미디어로 활용하고, 방문객의 반응과 참여를 바탕으로 브랜드 콘텐츠를 발전시킬 새로운 가능성을 발견할 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- Contact -->
+<section class="page contact" id="contact">
+  <h2 class="contact-title">Contact.</h2>
+  <div class="contact-grid">
+    <div>
+      <p class="contact-label">Based In</p>
+      <p class="contact-value">Seoul, South Korea</p>
+    </div>
+    <a href="mailto:jnbnjn@gmail.com">
+      <p class="contact-label">Email <span class="arrow">↗</span></p>
+      <p class="contact-value">jnbnjn@gmail.com</p>
+    </a>
+    <a href="https://www.linkedin.com/in/beomjun-jo/" target="_blank" rel="noopener">
+      <p class="contact-label">LinkedIn <span class="arrow">↗</span></p>
+      <p class="contact-value">www.linkedin.com/in/beomjun-jo/</p>
+    </a>
+  </div>
+  <p class="contact-name">Jo Beomjun</p>
+</section>
+
+<script src="assets.js"></script>
+<script src="main.js"></script>
+<script src="p3.js"></script>
+<script src="p4.js"></script>
+<script src="glasses.js"></script>
+</body>
+</html>
