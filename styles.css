@@ -12,7 +12,8 @@ html { font-size: clamp(7.5px, 0.5208vw, 12px); }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  /* 시스템 폰트: Apple 기기는 SF Pro + Apple SD 산돌고딕 Neo, Windows는 Segoe UI + 맑은 고딕 */
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif;
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
 }
@@ -39,9 +40,14 @@ h2 { font-size: 3rem; font-weight: 500; line-height: 4.4rem; letter-spacing: -0.
 }
 .media::after { content: attr(data-label); font-size: 1.4rem; color: var(--mute); letter-spacing: 0.02em; }
 .media.filled::after { content: none; }
-.media video, .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.media.filled { background: none; } /* 둥근 모서리 가장자리에 회색 바탕이 실선처럼 비치지 않게 */
+.media video, .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* 둥근 틀이 영상을 깎을 때 가장자리에 띠가 생기지 않도록: 영상 자체를 둥글게 하고 틀을 별도 층으로 그립니다 */
+.media.filled { transform: translateZ(0); isolation: isolate; }
 figcaption { margin-top: 2.4rem; font-size: 1.3rem; line-height: 2.2rem; }
 figcaption strong { display: block; font-weight: 600; }
+.source .arrow { display: inline-block; margin-left: 0.2rem; transition: transform 0.3s ease; }
+.source:hover .arrow { transform: translate(0.2rem, -0.2rem); }
 
 /* Cover */
 .cover { height: 100vh; }
@@ -55,41 +61,59 @@ figcaption strong { display: block; font-weight: 600; }
 .cover-title span + span { padding-left: 5.5rem; }
 
 /* P1 */
-.cases { display: grid; grid-template-columns: 84rem 88.4rem; gap: 4.4rem; margin-top: 7rem; padding-bottom: 20rem; }
-.media-wide { aspect-ratio: 84 / 47; border-radius: 4rem; }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 4.4rem; margin-top: 7rem; padding-bottom: 20rem; }
+.media-wide { aspect-ratio: 16 / 9; border-radius: 4rem; }
 
 /* P2 */
 .phones { display: flex; gap: 14.4rem; margin: 4rem 0 0 44.9rem; padding-bottom: 8rem; }
 .phones figure { width: 28rem; }
 .phones figcaption { margin-left: 0.9rem; white-space: nowrap; }
-.media-phone { aspect-ratio: 280 / 608; border-radius: 4rem; }
+/* iPhone 16 Pro 화면: 1206×2622, 모서리 반경은 화면 폭의 62/402 */
+.media-phone { aspect-ratio: 1206 / 2622; border-radius: 4.32rem; }
 
 /* P3 */
-.insight-graphic { width: 110rem; margin: 9rem auto 0; padding-bottom: 10rem; }
-.insight-graphic canvas { display: block; width: 100%; height: 44rem; touch-action: pan-y; cursor: crosshair; }
-.insight-graphic figcaption { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.6rem; text-align: center; color: var(--mute); }
+.insight-graphic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4.4rem; margin-top: 9rem; padding-bottom: 10rem; }
+.insight-graphic canvas { display: block; width: 100%; height: 42rem; touch-action: pan-y; }
+/* 그림이 칸의 가장자리에서 뚝 잘리지 않고 옅어지며 사라지게 */
+.insight-graphic canvas {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, #000 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, #000 80%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.insight-graphic figcaption { text-align: center; }
 
 /* P4: 글라스 진입 + 무대를 한 화면에 고정. 높이가 길수록 진입 연출이 천천히 진행됩니다 */
-.pin { position: relative; height: 620vh; }
+.pin { position: relative; height: 1000vh; }
 .pin-inner { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .glasses { position: absolute; inset: 0; z-index: 10; background: var(--bg); overflow: hidden; }
 .glasses.done { visibility: hidden; }
-#g1 { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
-.g-frame {
-  position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); aspect-ratio: 16 / 9;
-  margin-left: calc(max(100vw, 177.78vh) / -2); margin-top: calc(max(100vw, 177.78vh) * 9 / -32);
-  background: center / cover no-repeat; opacity: 0; will-change: transform, opacity;
-}
+.glasses canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .stage-head { position: absolute; left: 0; right: 0; top: 0; padding-left: var(--mx); padding-right: var(--mx); z-index: 1; pointer-events: none; }
 .stage {
   position: relative; height: 100%; overflow: hidden; will-change: filter, transform;
   user-select: none; -webkit-user-select: none; touch-action: pan-y; --ui: var(--ink); --ui-mute: var(--mute);
 }
 .stage.dark { --ui: #fff; --ui-mute: rgba(255, 255, 255, 0.5); }
-.store { position: absolute; inset: 0; background: #eceae6 center / cover no-repeat; }
-.store-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: #e2dfd9; }
+/* 매장·제품은 선으로만 그립니다 (실선 = 현실) */
+.store { position: absolute; inset: 0; background: var(--bg) center / cover no-repeat; }
+.store-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; border-top: 1px solid var(--ink); }
 .store.has-image .store-floor, .store.has-image .plinth { display: none; }
-.plinth { position: absolute; top: 66%; bottom: 0; width: 16rem; margin-left: -8rem; background: #d6d2cb; }
+.plinth { position: absolute; top: 66%; bottom: -4rem; width: 16rem; margin-left: -8rem; background: var(--bg); border: solid var(--ink); border-width: 0 1px; transform: translateY(-1.1rem); }
+.plinth[data-for="B"] { transform: translateY(-1.6rem); }
+/* 받침대 윗면: 위에서 살짝 내려다본 원 */
+.plinth::before { content: ""; position: absolute; left: -1px; right: -1px; top: -2.4rem; height: 4.8rem; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 50%; background: var(--bg); }
+/* 선화 매장 공간(store3d.js)이 있으면 그쪽이 바닥과 받침대를 그립니다 */
+.store-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.store.has-3d .store-floor, .store.has-3d .plinth { display: none; }
+.stage.far .product { pointer-events: none; }
+.stage .product span, .stage .hint { transition: opacity 0.4s; }
+.stage .stage-head { transition: opacity 0.5s; }
+.stage.busy .stage-head { opacity: 0; }
+/* 제품은 매장 장면(store3d.js) 안의 입체로 옮겼고, 이 버튼은 받침대 위 이름표로만 씁니다 */
+.stage .product { pointer-events: none; cursor: default; }
+.stage .product i, .stage .drop { display: none; }
+.stage .product span { position: absolute; left: 0; bottom: 0; margin: 0; }
+.stage.far .product span, .stage.far .hint, .stage.far .stage-head { opacity: 0; }
 .plinth[data-for="A"] { left: 36%; }
 .plinth[data-for="B"] { left: 64%; }
 .world { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: circle(0 at 50% 50%); z-index: 2; }
@@ -102,15 +126,20 @@ figcaption strong { display: block; font-weight: 600; }
   position: absolute; left: 0; top: 0; border: 0; background: none; cursor: pointer;
   font: inherit; color: var(--ink); will-change: transform; z-index: 1;
 }
-.product i { display: block; background: center / contain no-repeat; transition: filter 0.3s; }
+.product i { display: block; background: center / contain no-repeat; transition: transform 0.3s ease; }
 .product span {
-  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 1.4rem;
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 1.2rem;
   font-size: 1.3rem; white-space: nowrap; color: var(--sub); transition: opacity 0.3s;
 }
-.product-a i { width: 9rem; height: 13rem; border-radius: 2.6rem 2.6rem 2rem 2rem; background-color: #cfc6b4; box-shadow: inset 0 3.4rem 0 #3a342c; }
-.product-b i { width: 12rem; height: 12rem; border-radius: 50%; background-color: #2a2c30; box-shadow: inset 0 0 0 2.6rem #50545b; }
-.product.has-image i { width: 14rem; height: 16rem; border-radius: 0; background-color: transparent; box-shadow: none; }
-.stage[data-state="explore"] .product:hover i { filter: brightness(1.06); }
+/* 제품: 위에서 살짝 내려다본 입체 선화 (P3 그림의 사물과 같은 병) */
+.product i { position: relative; background: center / 100% 100% no-repeat; }
+.product-a i { width: 9rem; height: 13rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 130'%3E%3Cg fill='%23f9f8f6' stroke='%231f1f1f' stroke-width='1'%3E%3Cpath vector-effect='non-scaling-stroke' d='M15 11V119A30 9 0 0 0 75 119V11'/%3E%3Cellipse vector-effect='non-scaling-stroke' cx='45' cy='11' rx='30' ry='9'/%3E%3Cpath vector-effect='non-scaling-stroke' fill='none' d='M15 37A30 9 0 0 0 75 37M15 41A30 9 0 0 0 75 41M15 113A30 9 0 0 0 75 113'/%3E%3C/g%3E%3C/svg%3E"); }
+.product-b i { width: 12rem; height: 9rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cg fill='%23f9f8f6' stroke='%231f1f1f' stroke-width='1'%3E%3Cpath vector-effect='non-scaling-stroke' d='M14 16V74A46 14 0 0 0 106 74V16'/%3E%3Cellipse vector-effect='non-scaling-stroke' cx='60' cy='16' rx='46' ry='14'/%3E%3Cellipse vector-effect='non-scaling-stroke' cx='60' cy='16' rx='34' ry='10'/%3E%3Cpath vector-effect='non-scaling-stroke' fill='none' d='M14 34A46 14 0 0 0 106 34M14 38A46 14 0 0 0 106 38'/%3E%3C/g%3E%3C/svg%3E"); }
+.product.has-image i { width: 14rem; height: 16rem; background-size: contain; }
+.stage[data-state="explore"] .product:hover i { transform: translateY(-0.4rem); }
+/* 클릭 후 남는 브라우저 기본 강조 테두리는 없애고, 키보드로 이동할 때만 얇은 선으로 표시 */
+.product:focus, .drop:focus { outline: none; }
+.product:focus-visible i, .drop:focus-visible { outline: 1px solid var(--ink); outline-offset: 0.6rem; }
 .product.held { z-index: 4; cursor: grab; touch-action: none; }
 .product.held.dragging { cursor: grabbing; }
 .product.held span { opacity: 0; }
@@ -136,16 +165,16 @@ figcaption strong { display: block; font-weight: 600; }
 .value-cols .eyebrow { font-size: 1.4rem; margin-bottom: 1.8rem; }
 .value-cols .body { margin-top: 5rem; max-width: 46rem; }
 
-/* Contact */
-.contact { height: 100vh; padding: 0; }
-.contact-title { position: absolute; left: 53.4rem; top: 3.6rem; font-size: 5rem; font-weight: 400; line-height: 6.4rem; letter-spacing: -0.02em; }
-.contact-grid { position: absolute; left: 6rem; top: 43.8rem; display: grid; grid-template-columns: repeat(3, 47.4rem); }
-.contact-label { font-size: 3.4rem; line-height: 4.8rem; letter-spacing: -0.02em; }
-.contact-value { font-size: 2.3rem; line-height: 3.2rem; margin-top: 1.2rem; letter-spacing: -0.01em; }
+/* Contact (푸터) */
+.contact { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 2rem; padding: 9rem 6rem 5rem; border-top: 1px solid rgba(31, 31, 31, 0.1); }
+.contact-title { font-size: 3.4rem; font-weight: 400; line-height: 4.4rem; letter-spacing: -0.02em; }
+.contact-grid { display: contents; }
+.contact-label { font-size: 2.2rem; line-height: 4.4rem; letter-spacing: -0.02em; }
+.contact-value { font-size: 1.7rem; line-height: 2.6rem; margin-top: 0.4rem; letter-spacing: -0.01em; color: var(--sub); }
 .contact-grid a .arrow { display: inline-block; transition: transform 0.3s ease; }
 .contact-grid a:hover .arrow { transform: translate(0.3rem, -0.3rem); }
 .contact-grid a:hover .contact-value { text-decoration: underline; text-underline-offset: 0.4rem; }
-.contact-name { position: absolute; left: 121.2rem; bottom: 3.6rem; font-size: 5.6rem; line-height: 7rem; letter-spacing: -0.02em; }
+.contact-name { grid-column: 1 / -1; justify-self: end; margin-top: 11rem; font-size: 2.8rem; letter-spacing: -0.01em; }
 
 /* 등장 */
 .reveal { opacity: 0; transform: translateY(1.6rem); transition: opacity 0.9s ease, transform 0.9s ease; }
@@ -164,11 +193,11 @@ figcaption strong { display: block; font-weight: 600; }
   .head-body-2 p + p { margin-top: 2.4rem; }
   .cases { margin-top: 4rem; padding-bottom: 8rem; }
   .cases figure + figure { margin-top: 3.2rem; }
-  .media-wide, .media-phone { border-radius: 2.4rem; }
+  .media-wide { border-radius: 2.4rem; }
   .phones { flex-direction: column; gap: 4rem; margin: 4rem 0 0; align-items: center; }
   .insight-graphic { margin-top: 6rem; }
-  .insight-graphic { width: 100%; }
-  .insight-graphic canvas { height: 26rem; }
+  .insight-graphic { grid-template-columns: 1fr; gap: 4rem; margin-top: 6rem; }
+  .insight-graphic canvas { height: 30rem; }
   .stage-head { padding-top: 9rem; }
   .stage-head .head-body p { font-size: 1.4rem; line-height: 2.3rem; }
   .stage-head .head-body p + p { margin-top: 1.4rem; }
@@ -176,9 +205,11 @@ figcaption strong { display: block; font-weight: 600; }
   .concept { top: auto; bottom: 1.6rem; font-size: 1.1rem; }
   .stage-tag { display: none; }
   .hint { bottom: 4.4rem; font-size: 1.4rem; }
-  .product-a i { width: 7rem; height: 10rem; border-radius: 2rem; box-shadow: inset 0 2.6rem 0 #3a342c; }
-  .product-b i { width: 9rem; height: 9rem; box-shadow: inset 0 0 0 2rem #50545b; }
-  .plinth { width: 11rem; margin-left: -5.5rem; }
+  .product-a i { width: 7rem; height: 10rem; }
+  .product-b i { width: 9rem; height: 6.75rem; }
+  .plinth { width: 11rem; margin-left: -5.5rem; transform: translateY(-0.85rem); }
+  .plinth[data-for="B"] { transform: translateY(-1.2rem); }
+  .plinth::before { top: -1.65rem; height: 3.3rem; }
   .drop { width: 13rem; height: 13rem; margin: -6.5rem 0 0 -6.5rem; }
   .value-cols { margin: 0; }
   .value-cols > div + div { margin-top: 6rem; }
@@ -187,12 +218,21 @@ figcaption strong { display: block; font-weight: 600; }
   .cover-name { left: auto; top: auto; right: 2rem; bottom: 2rem; }
   .cover-title { font-size: 4.4rem; line-height: 5.2rem; }
   .cover-title span + span { padding-left: 3.4rem; }
-  .contact { height: auto; min-height: 100vh; padding: 4rem 2rem; display: flex; flex-direction: column; }
-  .contact-title, .contact-grid, .contact-name { position: static; }
-  .contact-title { font-size: 3.6rem; }
-  .contact-grid { display: block; margin-top: 8rem; }
-  .contact-grid > * { display: block; margin-bottom: 3.6rem; }
-  .contact-label { font-size: 2.4rem; line-height: 3.2rem; }
-  .contact-value { font-size: 1.6rem; margin-top: 0.4rem; }
-  .contact-name { margin-top: auto; font-size: 3.6rem; text-align: right; }
+  .contact { display: block; padding: 6rem 2rem 3rem; }
+  .contact-title { font-size: 2.8rem; margin-bottom: 4rem; }
+  .contact-grid { display: block; }
+  .contact-grid > * { display: block; margin-bottom: 2.8rem; }
+  .contact-label { font-size: 2rem; line-height: 3rem; }
+  .contact-value { font-size: 1.5rem; margin-top: 0.2rem; }
+  .contact-name { margin-top: 6rem; font-size: 1.8rem; text-align: right; }
 }
+
+/* 창 높이가 아주 낮을 때(작은 미리보기 창, 가로로 눕힌 휴대폰): 본문이 제품과 겹치지 않도록 무대 위 본문을 숨기고 제목만 남깁니다 */
+@media (max-height: 640px) {
+  .stage-head { padding-top: 6rem; }
+  .stage-head .head-body { display: none; }
+  .hint { bottom: 1.6rem; }
+  .concept { bottom: auto; top: 2.4rem; }
+}
+/* 매장 화면에서 안내 문구가 받침대 선과 겹쳐도 읽히도록 글자 주변을 바탕색으로 번지게 */
+.stage[data-state="explore"] .hint { text-shadow: 0 0 0.4rem var(--bg), 0 0 0.4rem var(--bg), 0 0 0.8rem var(--bg), 0 0 0.8rem var(--bg); }

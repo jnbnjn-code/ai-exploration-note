@@ -3,22 +3,18 @@
 // 비워 두면 라벨이 적힌 임시 블록이 보입니다.
 window.ASSETS = {
   p1: {
-    case01: { src: "", poster: "" }, // CASE 01 — Independent Developer
-    case02: { src: "", poster: "" }, // CASE 02 — Apple Official
+    // CASE 01 — Independent Developer (robomex 유튜브 영상 j4cPzciaW-I, 1:01~1:12 구간)
+    case01: { src: "assets/p1-case01.mp4", poster: "" },
+    // CASE 02 — Apple Official (WWDC26 세션 283, 3:08~3:24 구간)
+    case02: { src: "assets/p1-case02.mp4", poster: "" },
   },
   p2: {
-    identify: { src: "", poster: "" },
-    track: { src: "", poster: "" },
-    respond: { src: "", poster: "" },
+    identify: { src: "assets/p2-identify.mp4", poster: "" },
+    track: { src: "assets/p2-track.mp4", poster: "" },
+    respond: { src: "assets/p2-respond.mp4", poster: "" },
   },
   p4: {
-    // AR 글라스 진입: far = 멀리서 본 컷, front = 정면 렌즈 컷 (16:9 이미지)
-    // focus = 확대의 중심이 되는 위치(가로%, 세로%), zoom = 최대 확대 배율
-    // front 의 focus 는 매장 화면이 될 렌즈 영역의 중심, zoom 은 그 영역이 화면을 가득 채우는 배율
-    glasses: {
-      far: { src: "assets/glasses-temp-1.png", focus: [49.5, 52], zoom: 2.4 },
-      front: { src: "assets/glasses-temp-3.webp", focus: [50.25, 51.2], zoom: 1.75 },
-    },
+    // AR 글라스는 glasses3d.js 에서 코드로 만든 3D 모델을 씁니다
     store: { src: "" }, // 기본 매장
     productA: { src: "" },
     productB: { src: "" },

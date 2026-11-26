@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Object Worlds — Jo Beomjun</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,11 +29,11 @@
   <div class="cases">
     <figure class="reveal">
       <div class="media media-wide" data-asset="p1.case01" data-label="CASE 01 영상"></div>
-      <figcaption><strong>CASE 01 — Independent Developer</strong>서로 다른 실물 객체의 구별과 움직임 추적</figcaption>
+      <figcaption><strong><a class="source" href="https://www.youtube.com/watch?v=j4cPzciaW-I&t=61s" target="_blank" rel="noopener" aria-label="CASE 01 — Independent Developer 원본 영상 열기">CASE 01 — Independent Developer <span class="arrow">↗</span></a></strong>서로 다른 실물 객체의 구별과 움직임 추적</figcaption>
     </figure>
     <figure class="reveal">
       <div class="media media-wide" data-asset="p1.case02" data-label="CASE 02 영상"></div>
-      <figcaption><strong>CASE 02 — Apple Official</strong>손전등의 움직임에 따른 가상 조명의 변화</figcaption>
+      <figcaption><strong><a class="source" href="https://developer.apple.com/videos/play/wwdc2026/283/?time=188" target="_blank" rel="noopener" aria-label="CASE 02 — Apple Official 원본 영상 열기">CASE 02 — Apple Official <span class="arrow">↗</span></a></strong>손전등의 움직임에 따른 가상 조명의 변화</figcaption>
     </figure>
   </div>
 </section>
@@ -78,10 +77,20 @@
       <p>우리는 일상에서 수많은 사물을 무심코 집고, 움직이고, 살펴봅니다. 이러한 익숙한 행동이 가상 콘텐츠와 연결된다면, 사람들은 화면을 조작하는 대신 사물을 다루는 방식으로 새로운 장면을 발견하고 그 변화를 만들어갈 수 있습니다.</p>
     </div>
   </div>
-  <figure class="insight-graphic reveal">
-    <canvas id="insightCanvas" role="img" aria-label="실물을 들어 올리고 기울이면 가상 형태가 함께 펼쳐지고 기우는 그림"></canvas>
-    <figcaption><span>실물</span><span>가상</span></figcaption>
-  </figure>
+  <div class="insight-graphic">
+    <figure class="reveal">
+      <canvas class="insight-canvas" data-mode="lift" role="img" aria-label="손이 받침대 위의 공을 쥐고 들어 올리는 그림"></canvas>
+      <figcaption><strong>들어 올리다</strong></figcaption>
+    </figure>
+    <figure class="reveal">
+      <canvas class="insight-canvas" data-mode="look" role="img" aria-label="손에 든 공을 손목을 돌려 가며 둘러보는 그림"></canvas>
+      <figcaption><strong>둘러보다</strong></figcaption>
+    </figure>
+    <figure class="reveal">
+      <canvas class="insight-canvas" data-mode="toss" role="img" aria-label="손바닥 위에서 공을 통통 튕겨 올리는 그림"></canvas>
+      <figcaption><strong>튕겨 올리다</strong></figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- P4 Brand Application: 글라스 진입 → 매장 → 제품 A/B 인터랙션 (한 화면에 고정) -->
@@ -107,8 +116,8 @@
     <canvas class="world" id="world"></canvas>
     <span class="stage-tag stage-tag-world" id="worldTag"></span>
     <button class="drop" id="drop" type="button" tabindex="-1">내려놓기</button>
-    <button class="product product-a" data-id="A" type="button" aria-label="제품 A 집기"><i></i><span>Product A</span></button>
-    <button class="product product-b" data-id="B" type="button" aria-label="제품 B 집기"><i></i><span>Product B</span></button>
+    <button class="product product-a" data-id="A" type="button" tabindex="-1" aria-hidden="true"><i></i><span>Product A</span></button>
+    <button class="product product-b" data-id="B" type="button" tabindex="-1" aria-hidden="true"><i></i><span>Product B</span></button>
     <ol class="steps" aria-hidden="true">
       <li data-step="explore">01 Explore</li>
       <li data-step="pickup">02 Pick Up</li>
@@ -119,8 +128,7 @@
     <p class="hint" id="hint" aria-live="polite"></p>
   </div>
   <div class="glasses" id="glasses" aria-hidden="true">
-    <div class="g-frame" id="g1"></div>
-    <div class="g-frame" id="g3"></div>
+    <canvas id="glassesCanvas"></canvas>
   </div>
   <!-- P5 Experience Value: 매장/가상 공간이 흐려진 위에 나타납니다 -->
   <div class="value" id="value">
@@ -140,8 +148,8 @@
  </div>
 </section>
 
-<!-- Contact -->
-<section class="page contact" id="contact">
+<!-- Contact (푸터) -->
+<footer class="contact" id="contact">
   <h2 class="contact-title">Contact.</h2>
   <div class="contact-grid">
     <div>
@@ -158,12 +166,20 @@
     </a>
   </div>
   <p class="contact-name">Jo Beomjun</p>
-</section>
+</footer>
 
 <script src="assets.js"></script>
 <script src="main.js"></script>
-<script src="p3.js"></script>
+
 <script src="p4.js"></script>
 <script src="glasses.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/"
+} }</script>
+<script type="module" src="glasses3d.js"></script>
+<script type="module" src="p3.js"></script>
+<script type="module" src="store3d.js"></script>
+<!-- world3d.js (화면 전체를 덮는 이전 가상 공간)는 AR 방식으로 바꾸며 뺌. 되돌리려면 이 줄을 살리고 store3d.js 의 grow 를 내보내지 않으면 됨 -->
 </body>
 </html>
