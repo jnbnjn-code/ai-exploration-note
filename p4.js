@@ -11,8 +11,8 @@
   // 고정 구간(0~1) 가운데 손이 제품을 다루는 범위. 앞 절반은 제품 A, 뒤 절반은 제품 B (glasses.js 의 배분과 맞춤)
   const SEQ = [0.44, 0.86];
   const WORLD = {
-    A: "World A (임시) — 제품 주위로 이끼 덮인 유기체가 자라남",
-    B: "World B (임시) — 제품 주위로 푸른 지의류가 자라남",
+    A: "World A (임시) — 매장 안으로 이끼 풍경이 번짐",
+    B: "World B (임시) — 색과 빛의 공기 속에 꽃과 나비가 피어남",
   };
   const HINT = {
     explore: "스크롤하면 손이 제품을 집어 듭니다",
@@ -60,7 +60,7 @@
     setState(!id || u < 0.18 || u >= 0.9 ? "explore" : u < 0.42 ? "pickup" : u < 0.7 ? "interact" : "return", id);
     stage.classList.toggle("far", view.k < 0.94);
     stage.classList.toggle("busy", !!id && u > 0.1 && !(id === "B" && u > 0.95)); // 손이 움직이는 동안은 제목을 잠시 숨김
-    // 받침대 위 이름표
+    // 제품 위 이름표
     ["A", "B"].forEach((k) => {
       labels[k].style.transform = `translate(${view[k].x * r.width}px, ${view[k].y * r.height}px)`;
       labels[k].classList.toggle("held", id === k && u > 0.16 && u < 0.92);
