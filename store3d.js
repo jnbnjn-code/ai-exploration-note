@@ -7,6 +7,7 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { INK, PAPER, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203s";
 import { createCat, createPaw } from "./cat.js?v=1203s"; // ?v=: 브라우저가 예전 파일을 붙들고 있지 않게 (고칠 때마다 index.html 과 함께 같은 값으로 올림)
+import { createWorlds } from "./p4worlds.js";
 
 const store = document.getElementById("store");
 const canvas = document.createElement("canvas");
@@ -1228,26 +1229,25 @@ function paintB(g, prod) {
   renderer.setRenderTarget(null);
 }
 
-function grow(id, g, prod) {
+// ── 가상 세계 (2026-12: p4-poc 의 15-A 야생마 · 03-B 실크를 옮겨 놓음. 이전의 이끼 홀·꽃밭은 이 브랜치에서 그리지 않음 — 코드는 위에 그대로 남아 있음)
+// 매장 안쪽만 어두운 무대로 바뀌고(경계가 조각·그물 선으로 풀리는 방식은 이전 World A 그대로), 그 안에서 A 는 말이 달리고 B 는 천이 드리움.
+const worlds = createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo: worldA.children.find((m) => m.material === aShell).geometry, wallX, WALL, renderer });
+growth.A.children[1].visible = false; // 이끼 언덕을 따라 짠 바닥 그물은 뺌(지금 바닥은 평평함)
+// hold: 제품을 들고 있는 정도(0~1) — 손의 움직임이 세계에 전해지는 세기
+function grow(id, g, prod, hold = 0) {
   arRoot.visible = !!id && g > 0.002;
   if (!arRoot.visible) return;
   SHARED.uG.value = g;
   SHARED.uTime.value = performance.now() / 1000;
-  growth.A.visible = id === "A"; growth.B.visible = id === "B";
+  growth.A.visible = true; growth.B.visible = false; // 얹는 판(aShow)과 경계의 그물 선은 두 세계가 함께 씀
   SHARED.uProd.value.copy(prod);
-  if (id === "A") {
-    // 매장의 안쪽 끝에서부터 보는 사람 쪽으로 다가옴: 들어 올리면 안쪽 끝에 빛이 먼저 보이고, 제품을 옮기는 동안 통로 중간까지 나옴 (가까운 벽·천장·판 둘레는 선화 매장 그대로 남음). 빛과 천은 제품을 옮기는 쪽으로 조금 쏠림
-    A_UNI.uFront.value = lerp(-17.5, -3.4, ease(clamp(g)));
-    A_UNI.uLean.value = clamp((prod.x + PX) / 0.3, -1, 1);
-    aHaze.uniforms.uA.value = 0.075 * ease(span(g, 0.15, 0.9));
-    aLight.uniforms.uA.value = ease(span(g, 0.3, 0.95));
-    aDust.uniforms.uA.value = 0.8 * ease(span(g, 0.5, 1));
-    aDust.uniforms.uPx.value = H / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    if (aRT.width !== W || aRT.height !== H) aRT.setSize(W, H);
-    renderer.setRenderTarget(aRT);
-    renderer.render(aScene, camera);
-    renderer.setRenderTarget(null);
-  } else paintB(g, prod);
+  A_UNI.uFront.value = lerp(-17.5, -3.4, ease(clamp(g / 0.55))); // 매장의 안쪽 끝에서부터 보는 사람 쪽으로 다가옴. 들어 올린 직후에 이미 말이 달리는 자리·천이 드리운 자리까지 나와 있도록 일찍 다 나옴
+  const dpr = renderer.getPixelRatio(), w = Math.round(W * dpr), h = Math.round(H * dpr); // 반짝임의 글자가 또렷하도록 화면 화소 그대로 그림
+  worlds.update(id, g, hold, prod, camera, W, H, dpr);
+  if (aRT.width !== w || aRT.height !== h) aRT.setSize(w, h);
+  renderer.setRenderTarget(aRT);
+  renderer.render(worlds.scene, camera);
+  renderer.setRenderTarget(null);
 }
 
 // ── 화면 크기와 카메라
@@ -1372,9 +1372,9 @@ function update(s) {
       elbow.copy(hp).addScaledVector(ARM, 40);
       limb.place(hq, hp, elbow, lerp(WRIST_BOARD, WRIST_HELD, up) + swing);
     }
-    grow(id, g, prod);
+    grow(id, g, prod, up);
   } else if (s.glow > 0.001) {
-    grow("B", s.glow * 0.85, prod.copy(HOME.B)); // P5로 넘어갈 때: 마지막 가상 요소의 색이 번지듯 남음
+    grow("B", s.glow * 0.85, prod.copy(HOME.B), 0); // P5로 넘어갈 때: 마지막 가상 요소가 번지듯 남음
   } else arRoot.visible = false;
 
   renderer.render(scene, camera);
@@ -1382,15 +1382,12 @@ function update(s) {
 }
 
 resize();
-// World A·B 를 한가할 때 한 번 미리 그려 둠 (재질·그림을 처음 번지는 순간에 한꺼번에 준비하느라 화면이 멈칫하지 않게)
+// 가상 세계를 한가할 때 한 번 미리 그려 둠 (재질을 처음 나타나는 순간에 한꺼번에 준비하느라 화면이 멈칫하지 않게)
 (window.requestIdleCallback || setTimeout)(() => {
   if (!W) return;
   aRT.setSize(W, H);
-  renderer.setRenderTarget(aRT); renderer.render(aScene, camera); renderer.setRenderTarget(null);
-  const was = [arRoot.visible, growth.A.visible, growth.B.visible];
-  paintB(0.6, HOME.B);
-  arRoot.visible = growth.A.visible = growth.B.visible = true;
-  renderer.compile(scene, camera);
-  [arRoot.visible, growth.A.visible, growth.B.visible] = was;
+  worlds.silk.group.visible = true;
+  renderer.setRenderTarget(aRT); renderer.render(worlds.scene, camera); renderer.setRenderTarget(null);
+  worlds.silk.group.visible = false;
 });
-window.STORE3D = { update };
+window.STORE3D = { update, worlds, A_UNI }; // worlds·A_UNI: 확인용
