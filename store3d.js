@@ -5,9 +5,10 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { INK, PAPER, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203s";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import { INK, PAPER, LINE_W, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203T2";
 import { createCat, createPaw } from "./cat.js?v=1203s"; // ?v=: 브라우저가 예전 파일을 붙들고 있지 않게 (고칠 때마다 index.html 과 함께 같은 값으로 올림)
-import { createWorlds } from "./p4worlds.js";
+import { createWorlds } from "./p4worlds.js?v=1202w1";
 
 const store = document.getElementById("store");
 const canvas = document.createElement("canvas");
@@ -41,15 +42,32 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 400);
 // 손·팔의 윤곽선은 겉면보다 7mm 뒤로 물려 그림: 손가락 사이의 선은 남기고, 손목이 꺾이는 자리의 잔주름선은 가리는 값. 이 장면은 m 단위라 0.007. (P3는 0.8mm — 손을 옆에서 크게 보는 장면이라 더 잘게 그림)
 // (기본값 0.3 은 cm 단위 장면용이라, 여기서 그대로 쓰면 30cm 뒤로 물러나 손 뒤 30cm 안에 있는 판·제품에 윤곽선이 전부 가려짐)
-const sketch = makeSketch(1, 0.007, 0, INK, 0, true);
-const SOFT = new THREE.Color(PAPER).lerp(new THREE.Color(INK), 0.45); // 매달린 진열의 선 색 (제품·손보다 옅게)
-const soft = makeSketch(1, 0.3, 0, SOFT);
+const sketch = makeSketch(LINE_W, 0.007, 0, INK, 0, true);
+// ── 선의 규칙 (2026-12-02 정리)
+//   굵기: 모든 선 1px (P3 손 그림·안경과 같음)
+//   색: 형태를 그리는 선은 전부 INK 하나(벽·천장·진열·용기·두 오브제·손). 이전에는 벽 85% · 진열과 오브제 45% 로 달랐음
+//   예외: 매다는 줄·바닥 격자·천장의 안내선은 가늘게 보여야 해서 옅은 회색(THIN)
+//   선은 반투명으로 그리지 않습니다: 짧은 선분을 이어 그린 원·띠는 이음매가 겹쳐 두 번 칠해져, 반투명이면 이음매마다 진한 점이 찍혀 점선처럼 끊겨 보임
+const SOFT = new THREE.Color(INK); // (이전: PAPER 와 INK 를 45% 섞은 옅은 회색) 진열의 용기와 두 오브제의 윤곽선
+const THIN = new THREE.Color(PAPER).lerp(new THREE.Color(INK), 0.29); /* 선 색이 연해진 만큼 비율을 올려 예전과 같은 회색 유지 (이전 0.22) */ // 매다는 줄·바닥 격자 등 가는 선
+const soft = makeSketch(LINE_W, 0.3, 0, SOFT, 0, false, true);
 // 손이 쥐는 두 제품: 면을 1.5cm 뒤로 물려 칠함 — 손이 닿아 있는 자리에서도 손의 윤곽선이 제품 위에 끊기지 않고 그려지게 (hand3d.js makeSketch 의 fillBack)
-const held = makeSketch(1, 0.3, 0, SOFT, 0.015);
+const held = makeSketch(LINE_W, 0.3, 0, SOFT, 0.015, false, true);
+// 두 오브제가 놓인 판: 면을 오브제보다 조금 더(2cm) 뒤로 물려 칠함 — 오브제의 윤곽선이 1.5cm 뒤로 물려 그려져, 판에 닿는 맨 아래 몇 px 이 판의 면에 가려 옆선과 바닥 둘레 사이가 끊겨 보였음
+const boardSketch = makeSketch(LINE_W, 0.3, 0, SOFT, 0.02, false, true);
 const paper = new THREE.MeshBasicMaterial({ color: PAPER, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 
-// 선의 세 단계: 벽·천장(진함) / 매달린 진열과 그 위의 용기 전부 — 두 제품과 그 판도 같은 선(중간) / 바닥 격자·천장의 선·매다는 줄(옅음). 손만 진한 실선
-const mats = [0.85, 0.45, 0.2].map((opacity) => new LineMaterial({ color: INK, linewidth: 1, transparent: true, opacity, depthWrite: false }));
+// 선의 단계(0·1·2): 0 벽·천장 / 1 매달린 진열과 용기, 두 오브제와 그 판 — 0 과 1 은 같은 선(INK) / 2 바닥 격자·천장의 선·매다는 줄(옅은 THIN)
+const mats = [INK, INK, THIN].map((color) => new LineMaterial({ color, linewidth: LINE_W, transparent: true, opacity: 1, depthWrite: false })); // transparent 는 그리는 순서(면을 칠한 뒤)를 위해 남김. 농도는 1
+// 두 오브제의 띠·둘레 선(3): 보는 쪽 반만 그림. 오브제는 면을 1.5cm 뒤로 물려 칠하므로(held), 원을 다 그리면 옆선과 만나는 자리에서 뒤쪽 반의 시작 부분이 면에 가려지지 않고 삐져나와 갈고리처럼 보임
+{
+  const m = new LineMaterial({ color: INK, linewidth: LINE_W, transparent: true, opacity: 1, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("void main() {", "varying float vFacing;\nvoid main() {\n vec3 rp = position.y < 0.5 ? instanceStart : instanceEnd; vec3 rn = normalize(normalMatrix * vec3(rp.x, 0.0, rp.z)); vec3 rv = normalize(-(modelViewMatrix * vec4(rp, 1.0)).xyz); vFacing = dot(rn, rv);");
+    s.fragmentShader = s.fragmentShader.replace("void main() {", "varying float vFacing;\nvoid main() {\n if (vFacing < -0.02) discard;");
+  };
+  mats.push(m);
+}
 const sets = [[], [], []];
 const seg = (level, a, b) => sets[level].push(a[0], a[1], a[2], b[0], b[1], b[2]);
 // 상자꼴: 모서리 12개를 선으로. filled 면 면도 배경색으로 채워 뒤의 선을 가림. c(i): 꼭짓점 i(0~7; 1 은 x쪽, 2 는 y쪽, 4 는 z쪽)의 자리
@@ -71,6 +89,9 @@ function drum(level, x, y0, y1, z, r) { // 원통: 위아래 원 + 양옆 선
   ringXZ(level, x, y0, z, r); ringXZ(level, x, y1, z, r);
   seg(level, [x - r, y0, z], [x - r, y1, z]); seg(level, [x + r, y0, z], [x + r, y1, z]);
 }
+// 돌려 깎은 모양의 면 방향을 다시 계산: 꺾인 모서리(바닥과 옆면이 만나는 곳)에서는 방향을 섞지 않음.
+//   섞으면 옆면의 방향이 바닥으로 갈수록 아래로 기울어, 윤곽선(면의 방향으로 1px 밀어 그림)이 아래로 갈수록 가늘어지다 바닥 근처에서 끊김
+const crease = (g) => toCreasedNormals(g, Math.PI / 5);
 const ringPts = (r, y, n = 64) => {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -118,7 +139,7 @@ function shouldered(R, n, y, h1, h2) { // 몸통(R)이 h1 부터 둥글게 좁�
   const pts = [new THREE.Vector2(0, y), new THREE.Vector2(R, y)], N = 10;
   for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI / 2; pts.push(new THREE.Vector2(n + (R - n) * Math.cos(a), y + h1 + (h2 - h1) * Math.sin(a))); }
   pts.push(new THREE.Vector2(0, y + h2));
-  return new THREE.LatheGeometry(pts, 48);
+  return crease(new THREE.LatheGeometry(pts, 48));
 }
 function squeezed(y0, y1, r, w) { // 튜브의 몸통: 아래는 둥글고(r) 위로 갈수록 납작해지며 넓어져(w) 끝이 한 줄로 눌림
   const K = 14, S = 40, pos = [], idx = [];
@@ -199,7 +220,7 @@ const products = {};
   const slab = new THREE.BufferGeometry();
   slab.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   slab.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-  soft.solid(slab, scene);
+  boardSketch.solid(slab, scene);
   [y0, y1].forEach((y) => {
     const rim = [];
     for (let i = 0; i < M; i++) { const p = edge[i], q = edge[(i + 1) % M]; rim.push(p[0] + p[2] * 0.0006, y, p[1] + p[3] * 0.0006, q[0] + q[2] * 0.0006, y, q[1] + q[3] * 0.0006); }
@@ -214,11 +235,11 @@ function turned(r, y0, y1, rb, rt) {
   for (let i = 0; i <= (rb ? N : 0); i++) { const a = (i / N) * Math.PI / 2; pts.push(new THREE.Vector2(r - rb + Math.sin(a) * rb, y0 + rb - Math.cos(a) * rb)); }
   for (let i = rt ? 0 : N; i <= N; i++) { const a = (i / N) * Math.PI / 2; pts.push(new THREE.Vector2(r - rt + Math.cos(a) * rt, y1 - rt + Math.sin(a) * rt)); }
   pts.push(new THREE.Vector2(0, y1));
-  return new THREE.LatheGeometry(pts, 64);
+  return crease(new THREE.LatheGeometry(pts, 64));
 }
 ["A", "B"].forEach((id) => {
   const { r, h, top } = PRODUCT[id], g = new THREE.Group();
-  const ring = (radius, y) => { const l = new LineSegments2(new LineSegmentsGeometry().setPositions(ringPts(radius * 1.004, y)), mats[1]); l.renderOrder = 2; g.add(l); }; // 다른 진열과 같은 선
+  const ring = (radius, y) => { const l = new LineSegments2(new LineSegmentsGeometry().setPositions(ringPts(radius * 1.004, y)), mats[3]); l.renderOrder = 2; g.add(l); }; // 다른 진열과 같은 선
   ring(r, BASE); // 바닥 둘레
   if (id === "A") {
     held.solid(turned(r, 0, h, 0, 0.014), g); // 몸통: 어깨가 둥근 낮은 통
@@ -231,7 +252,7 @@ function turned(r, y0, y1, rb, rt) {
     ring(r, h * 0.1); ring(r, h * 0.925); // 아래·위의 띠
     const cap = r * 0.58;
     held.solid(turned(cap, h, top, 0, 0.003), g); // 마개
-    ring(cap, h + 0.004); ring(cap, top - 0.006);
+    ring(cap, h + BASE); ring(cap, top - 0.006); // 마개의 아래 띠는 마개가 어깨에 닿는 자리에 (이전: 4mm 위 — 마개의 옆선이 띠 아래로 조금 삐져나옴)
   }
   g.position.copy(HOME[id]);
   scene.add(g);
@@ -408,7 +429,7 @@ const noiseTex = (() => {
 })();
 // uFront: 이 공간이 매장 안쪽 끝에서부터 어디까지 나와 있는지(깊이 z, m), uLean: 제품을 옮긴 쪽(-1~1) — 빛과 천이 그쪽으로 조금 쏠림
 const A_UNI = {
-  uTime: SHARED.uTime, uFront: { value: -20 }, uAdd: { value: 0 }, uLean: { value: 0 }, uInk: { value: new THREE.Color(INK) },
+  uTime: SHARED.uTime, uFront: { value: -20 }, uAdd: { value: 0 }, uLean: { value: 0 }, uInk: { value: new THREE.Color(0x1f1f1f) },
   uPaper: { value: new THREE.Color(PAPER) }, tH: { value: heightTex }, tN: { value: noiseTex },
 };
 const A_HEAD = `
@@ -1239,6 +1260,7 @@ function grow(id, g, prod, hold = 0) {
   if (!arRoot.visible) return;
   SHARED.uG.value = g;
   SHARED.uTime.value = performance.now() / 1000;
+  growth.A.children[2].visible = false; // 벽·천장 그물 선은 그리지 않음: 제품 A 의 초원은 경계가 말 둘레의 창이고, 제품 B 의 협곡은 물감이 스미듯 번져 들어와 그물 선과 어울리지 않음
   growth.A.visible = true; growth.B.visible = false; // 얹는 판(aShow)과 경계의 그물 선은 두 세계가 함께 씀
   SHARED.uProd.value.copy(prod);
   A_UNI.uFront.value = lerp(-17.5, -3.4, ease(clamp(g / 0.55))); // 매장의 안쪽 끝에서부터 보는 사람 쪽으로 다가옴. 들어 올린 직후에 이미 말이 달리는 자리·천이 드리운 자리까지 나와 있도록 일찍 다 나옴
@@ -1260,7 +1282,7 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   mats.forEach((m) => m.resolution.set(w, h));
-  sketch.resize(w, h); soft.resize(w, h); held.resize(w, h);
+  sketch.resize(w, h); soft.resize(w, h); held.resize(w, h); boardSketch.resize(w, h);
   // 도착했을 때의 거리: 두 제품이 놓인 판이 화면 안에 다 들어오도록 (좁은 화면에서는 더 물러섬)
   endZ = Math.max(NEAR, 0.44 / (Math.tan((FOV_NEAR * Math.PI) / 360) * camera.aspect));
 }
@@ -1271,7 +1293,8 @@ window.addEventListener("resize", resize);
 const out = { k: 1, A: { x: 0.4, y: 0.5 }, B: { x: 0.6, y: 0.5 } };
 const P = V(0, 0, 0), v = V(0, 0, 0), look = V(0, 0, 0), elbow = V(0, 0, 0), hp = V(0, 0, 0), prod = V(0, 0, 0);
 const Qo = new THREE.Quaternion(), hq = new THREE.Quaternion(), euler = new THREE.Euler();
-const NEAR_HOLD = 0.27, HOLD_LIFT = 0.12; // 쥔 제품을 보는 사람 쪽으로 가져오는 거리, 들어 올리는 높이 (m)
+const SWINGS = 2; // 제품을 들고 좌우로 오가는 횟수
+const NEAR_HOLD = 0.27, HOLD_LIFT = 0.0; // (드는 높이는 0.12 에서 0 으로 낮춤: 높이 들면 제품과 손이 화면 가운데의 말·천·배경을 가림. 이 높이에서는 손 아래쪽과 팔뚝이 화면 아래로 조금 잘림) 쥔 제품을 보는 사람 쪽으로 가져오는 거리, 들어 올리는 높이 (m)
 // 손이 도는 각도(rad): 0 이면 손바닥이 제품의 옆면을 똑바로 향하고, 클수록 손이 제품 앞으로 돎. 팔과 한 줄이 되는 값. 집을 때도 들고 있을 때도 같음
 const GRIP_TURN = 0.05;
 const WRIST_BOARD = 0.45, WRIST_HELD = 0.3; // 손목이 꺾일 수 있는 최대 각도(rad): 판 위에서 잡을 때 / 들고 있을 때. 크게 두면(이전 1.1 / 0.8) 팔이 손에서 46~63도 꺾여 나가, 엄지두덩 아래에서 손과 팔의 선이 모서리로 만남 (사용자가 여러 번 지적한 손목 이음새)
@@ -1304,6 +1327,9 @@ function update(s) {
     v.project(camera);
     out[id].x = (v.x + 1) / 2; out[id].y = (1 - v.y) / 2;
   });
+  // 판의 앞쪽 옆면(화면 아래의 띠)의 세로 가운데: 안내 글을 그 띠의 정중앙에 놓는 데 씀 (창 비율에 따라 카메라 거리가 달라져 화면 위치가 변함)
+  v.set(0, TOP - BOARD_TH / 2, BZ + PR).project(camera);
+  out.bandY = (1 - v.y) / 2;
 
   // 제품과 손
   ["A", "B"].forEach((id) => { products[id].position.copy(HOME[id]); products[id].quaternion.identity(); handRoots[id].visible = false; });
@@ -1316,16 +1342,26 @@ function update(s) {
     const grip = ease(span(u, 0.1, 0.185)) * (1 - ease(span(u, 0.84, 0.9))), thumb = ease(span(u, 0.03, 0.14)) * (1 - ease(span(u, 0.915, 0.985)));
     const up = ease(span(u, 0.26, 0.4)) * (1 - ease(span(u, 0.72, 0.84)));
     // 쥔 뒤의 움직임: 제품을 가운데 쪽으로 크게 옮겼다가 돌아옴 (스크롤이 이 길을 따라 움직임)
-    const tau = span(u, 0.38, 0.72), sweep = Math.sin(Math.PI * tau) * up, turn = Math.sin(Math.PI * 2 * tau) * up;
+    const tau = span(u, 0.38, 0.72), sweep = 0.5 * (1 - Math.cos(Math.PI * 2 * SWINGS * tau)) * up, turn = Math.sin(Math.PI * 2 * SWINGS * tau) * up;
+    // (SWINGS: 이 구간 동안 가운데로 갔다 돌아오는 횟수. 스크롤 구간을 2.5배로 늘린 뒤에도 한 번만 오가면 손이 너무 천천히 움직여, 손의 빠르기를 따르는 배경의 반응이 약해짐 → 두 번 오가게 해 빠르기를 예전 수준으로 유지)
     // 가상 요소: 들면 피어나기 시작하고, 제품을 움직이는 동안 더 넓게 자라남
     const g = up * (0.4 + 0.6 * ease(span(u, 0.38, 0.58)));
     // 커서를 움직이면 그쪽으로 조금 더 옮겨짐 (없어도 장면은 진행됨)
-    cur.x += (s.cx * up - cur.x) * 0.12; cur.y += (s.cy * up - cur.y) * 0.12;
+    // 커서를 움직이는 동안에는 제품이 커서가 있는 화면 자리로 옵니다(손이 곧 커서). 커서가 가만히 있으면 스크롤이 정한 길로 돌아갑니다
+    //   s.cx·s.cy: 커서의 화면 위치(-1~1), s.cw: 커서가 방금 움직였는지(0|1)
+    //   (이전: 커서가 움직인 거리를 3배로 키워 더했음 → 커서 위치와 손 위치가 어긋나 어색했음)
+    const zH = lerp(PZ, NEAR_HOLD, up) + 0.03 * sweep, dist = camera.position.z - zH, tanV = Math.tan((camera.fov * Math.PI) / 360);
+    const halfW = tanV * camera.aspect * dist;
+    const mx = clamp(s.cx * halfW, -halfW * 0.8, halfW * 0.8); // 커서 아래의 좌우 자리(m). 화면 양 끝 10% 는 비움
+    const my = clamp(camera.position.y - s.cy * tanV * dist - PRODUCT[id].h * 0.55 - TOP, -0.03, 0.13); // 위아래는 판보다 3cm 아래 ~ 13cm 위까지만 (더 올리면 팔이 떠 보이고 배경을 가림)
+    cur.w = (cur.w || 0) + ((s.cw || 0) * up - (cur.w || 0)) * 0.07; // 커서를 따르는 정도: 움직이면 서서히 1, 멈추면 서서히 0
+    cur.x += (mx - cur.x) * 0.16; cur.y += (my - cur.y) * 0.16;
 
     // 아래 값은 '왼쪽 제품' 기준. 오른쪽 제품은 m 으로 좌우를 뒤집음
-    const px = -PX + 0.05 * up + (PX - 0.03) * sweep + cur.x * m * 0.12 * up; // 커서로 옮기는 것은 들고 있을 때만 (판 위에 있을 때 남은 값이 손을 제품에서 어긋나게 하지 않도록)
+    const px0 = -PX + 0.05 * up + (PX + 0.05) * sweep; // 스크롤이 정한 길: 가운데를 지나 반대편 10cm 까지 갔다가 돌아옴(20cm)
+    const px = lerp(px0, cur.x * m, cur.w); // 커서를 움직이는 동안에는 커서 자리로
     // 쥔 제품을 눈높이 가까이 들어 보는 사람 앞으로(눈에서 40cm 안팎) 가져와, 거기서 좌우로 옮기며 돌려 봄. (낮게 들면 받치는 손과 팔뚝이 화면 아래로 잘림)
-    P.set(px * m, TOP + HOLD_LIFT * up + 0.04 * sweep - cur.y * 0.05 * up, lerp(PZ, NEAR_HOLD, up) + 0.03 * sweep);
+    P.set(px * m, TOP + HOLD_LIFT * up + lerp(0.04 * sweep, cur.y, cur.w), zH);
     // 팔은 보는 사람의 몸에서 뻗어 나옵니다: 팔꿈치가 눈(카메라)에서 ELBOW 만큼 떨어진 자리에 있다고 보고, 손에서 그쪽으로 팔이 뻗음
     // → 화면 아래에서 굵게 들어와 손 쪽으로 가늘어지는, 안경을 쓴 사람이 자기 팔을 볼 때의 원근. (계산은 '왼쪽 제품' 기준의 cm 좌표)
     T1.set(P.x * m, P.y + 0.08, P.z).multiplyScalar(100);

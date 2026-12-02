@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Object Worlds — Jo Beomjun</title>
-<link rel="stylesheet" href="styles.css?v=1204a">
+<link rel="stylesheet" href="styles.css?v=1203a5">
 </head>
 <body>
+
+<!-- 표지 + P1~P3: 표지는 제자리에 있고 P1이 덮으며 올라옵니다. P1~P3는 한 화면에 고정된 채 안의 내용만 바뀝니다 (deck.js) -->
+<div class="intro">
 
 <!-- Cover -->
 <section class="page cover" id="cover">
@@ -15,96 +18,121 @@
   <p class="cover-name">Jo Beomjun</p>
 </section>
 
-<!-- P1 Discovery -->
-<section class="page" id="discovery">
-  <div class="head">
-    <div class="head-title reveal">
+<div class="deck" id="deck">
+ <div class="deck-inner">
+
+  <!-- P1 Discovery -->
+  <section class="slide" id="discovery">
+    <div class="slide-head">
       <p class="eyebrow">Discovery</p>
-      <h2>Apple Object Tracking<br>실물 움직임에 반응하는 가상 공간</h2>
+      <h2><span class="latin">Apple Object Tracking</span><br>실물 움직임에 반응하는 가상 공간</h2>
     </div>
-    <div class="head-body reveal">
+    <div class="slide-body">
       <p>Apple Object Tracking은 실물 객체를 식별하고 위치와 움직임을 추적하는 기술입니다. 2026년 움직이는 객체의 추적 기능이 확장되고 iPhone에서도 활용할 수 있게 되면서, 실물의 움직임을 가상 콘텐츠의 반응으로 연결할 가능성에 주목했습니다.</p>
     </div>
-  </div>
-  <div class="cases">
-    <figure class="reveal">
-      <div class="media media-wide" data-asset="p1.case01" data-label="CASE 01 영상"></div>
-      <figcaption><strong><a class="source" href="https://www.youtube.com/watch?v=j4cPzciaW-I&t=61s" target="_blank" rel="noopener" aria-label="CASE 01 — Independent Developer 원본 영상 열기">CASE 01 — Independent Developer <span class="arrow">↗</span></a></strong>서로 다른 실물 객체의 구별과 움직임 추적</figcaption>
-    </figure>
-    <figure class="reveal">
-      <div class="media media-wide" data-asset="p1.case02" data-label="CASE 02 영상"></div>
-      <figcaption><strong><a class="source" href="https://developer.apple.com/videos/play/wwdc2026/283/?time=188" target="_blank" rel="noopener" aria-label="CASE 02 — Apple Official 원본 영상 열기">CASE 02 — Apple Official <span class="arrow">↗</span></a></strong>손전등의 움직임에 따른 가상 조명의 변화</figcaption>
-    </figure>
-  </div>
-</section>
+    <div class="panels cols-2">
+      <div class="panel"><div class="panel-in">
+        <figure class="fig-wide">
+          <div class="media media-wide" data-asset="p1.case01" data-label="CASE 01 영상"></div>
+          <figcaption><strong><a class="source" href="https://www.youtube.com/watch?v=j4cPzciaW-I&t=61s" target="_blank" rel="noopener" aria-label="CASE 01. Independent Developer 원본 영상 열기">CASE 01. Independent Developer <span class="arrow">↗</span></a></strong>서로 다른 실물 객체의 구별과 움직임 추적</figcaption>
+        </figure>
+      </div></div>
+      <div class="panel"><div class="panel-in">
+        <figure class="fig-wide">
+          <div class="media media-wide" data-asset="p1.case02" data-label="CASE 02 영상"></div>
+          <figcaption><strong><a class="source" href="https://developer.apple.com/videos/play/wwdc2026/283/?time=188" target="_blank" rel="noopener" aria-label="CASE 02. Apple Official 원본 영상 열기">CASE 02. Apple Official <span class="arrow">↗</span></a></strong>손전등의 움직임에 따른 가상 조명의 변화</figcaption>
+        </figure>
+      </div></div>
+    </div>
+  </section>
 
-<!-- P2 Experiment -->
-<section class="page" id="experiment">
-  <div class="head">
-    <div class="head-title reveal">
+  <!-- P2 Experiment -->
+  <section class="slide" id="experiment">
+    <div class="slide-head">
       <p class="eyebrow">Experiment</p>
-      <h2>실험으로 확인한<br>실물 인터랙션의 가능성</h2>
+      <h2>실험으로 직접 확인한<br>실물 인터랙션의 가능성</h2>
     </div>
-    <div class="head-body head-body-2 reveal">
-      <p><strong>가능성</strong> Apple Object Tracking의 객체 식별 및 움직임 추적 기술에 가상 요소가 반응하는 기능을 추가해 Xcode로 iPhone 테스트 앱을 제작하고 실험했습니다. 이를 통해 실물 객체의 종류와 움직임에 따라 가상 콘텐츠를 변화시킬 수 있다는 가능성을 확인했습니다.</p>
-      <p><strong>한계.</strong> 객체를 사전에 등록해야 했으며, 심한 가림이나 빠른 움직임에서는 객체 추적이 끊기는 경우가 있었습니다. 특히 물체를 손에 들고 멈춘 상태와 내려놓은 상태가 구분되지 않아, 실제 상호작용을 위해서는 추적 정보 외에 행동 상태를 판단하는 설계가 필요함을 확인했습니다.</p>
+    <div class="slide-body">
+      <div>
+        <h3>가능성</h3>
+        <p>Apple Object Tracking의 객체 식별 및 움직임 추적 기술에 가상 요소가 반응하는 기능을 추가해 Xcode로 iPhone 테스트 앱을 제작하고 실험했습니다. 이를 통해 실물 객체의 종류와 움직임에 따라 가상 콘텐츠를 변화시킬 수 있다는 가능성을 확인했습니다.</p>
+      </div>
+      <div>
+        <h3>한계</h3>
+        <p>객체를 사전에 등록해야 했으며, 심한 가림이나 빠른 움직임에서는 객체 추적이 끊기는 경우가 있었습니다. 특히 물체를 손에 들고 멈춘 상태와 내려놓은 상태가 구분되지 않아, 실제 상호작용을 위해서는 추적 정보 외에 행동 상태를 판단하는 설계가 필요함을 확인했습니다.</p>
+      </div>
     </div>
-  </div>
-  <div class="phones">
-    <figure class="reveal">
-      <div class="media media-phone" data-asset="p2.identify" data-label="Identify 영상"></div>
-      <figcaption><strong>Identify</strong>서로 다른 실물 객체 A·B의 개별 인식</figcaption>
-    </figure>
-    <figure class="reveal">
-      <div class="media media-phone" data-asset="p2.track" data-label="Track 영상"></div>
-      <figcaption><strong>Track</strong>객체의 이동에 따른 위치와 움직임 추적</figcaption>
-    </figure>
-    <figure class="reveal">
-      <div class="media media-phone" data-asset="p2.respond" data-label="Respond 영상"></div>
-      <figcaption><strong>Respond</strong>객체의 종류와 움직임에 따른 가상 요소의 변화</figcaption>
-    </figure>
-  </div>
-</section>
+    <div class="panels cols-3">
+      <div class="panel"><div class="panel-in">
+        <figure>
+          <div class="media media-phone" data-asset="p2.identify" data-label="Identify 영상"></div>
+          <figcaption><strong>Identify</strong>서로 다른 실물 객체 A·B의 개별 인식</figcaption>
+        </figure>
+      </div></div>
+      <div class="panel"><div class="panel-in">
+        <figure>
+          <div class="media media-phone" data-asset="p2.track" data-label="Track 영상"></div>
+          <figcaption><strong>Track</strong>객체의 이동에 따른 위치와 움직임 추적</figcaption>
+        </figure>
+      </div></div>
+      <div class="panel"><div class="panel-in">
+        <figure>
+          <div class="media media-phone" data-asset="p2.respond" data-label="Respond 영상"></div>
+          <figcaption><strong>Respond</strong>객체의 종류와 움직임에 따른 가상 요소의 변화</figcaption>
+        </figure>
+      </div></div>
+    </div>
+  </section>
 
-<!-- P3 Insight -->
-<section class="page" id="insight">
-  <div class="head head-low">
-    <div class="head-title reveal">
+  <!-- P3 Insight -->
+  <section class="slide" id="insight">
+    <div class="slide-head">
       <p class="eyebrow">Insight</p>
       <h2>일상의 자연스러운 행동에서<br>이어지는 가상 경험</h2>
     </div>
-    <div class="head-body reveal">
+    <div class="slide-body">
       <p>우리는 일상에서 수많은 사물을 무심코 집고, 움직이고, 살펴봅니다. 이러한 익숙한 행동이 가상 콘텐츠와 연결된다면, 사람들은 화면을 조작하는 대신 사물을 다루는 방식으로 새로운 장면을 발견하고 그 변화를 만들어갈 수 있습니다.</p>
     </div>
-  </div>
-  <div class="insight-graphic">
-    <figure class="reveal">
-      <canvas class="insight-canvas" data-mode="lift" role="img" aria-label="손이 놓여 있는 공을 쥐고 들어 올리는 그림"></canvas>
-      <figcaption><strong>들어 올리다</strong></figcaption>
-    </figure>
-    <figure class="reveal">
-      <canvas class="insight-canvas" data-mode="shake" role="img" aria-label="손에 쥔 공을 좌우로 흔드는 그림"></canvas>
-      <figcaption><strong>흔들다</strong></figcaption>
-    </figure>
-    <figure class="reveal">
-      <canvas class="insight-canvas" data-mode="toss" role="img" aria-label="손바닥 위에서 공을 통통 튕겨 올리는 그림"></canvas>
-      <figcaption><strong>튕겨 올리다</strong></figcaption>
-    </figure>
-  </div>
-</section>
+    <div class="panels cols-3">
+      <div class="panel"><div class="panel-in">
+        <figure class="fig-hand">
+          <canvas class="insight-canvas" data-up="0.65" data-mode="lift" role="img" aria-label="손이 놓여 있는 공을 쥐고 들어 올리는 그림"></canvas>
+          <figcaption><strong>Pick Up</strong></figcaption>
+        </figure>
+      </div></div>
+      <div class="panel"><div class="panel-in">
+        <figure class="fig-hand">
+          <canvas class="insight-canvas" data-up="0.65" data-mode="shake" role="img" aria-label="손에 쥔 공을 좌우로 흔드는 그림"></canvas>
+          <figcaption><strong>Shake</strong></figcaption>
+        </figure>
+      </div></div>
+      <div class="panel"><div class="panel-in">
+        <figure class="fig-hand">
+          <canvas class="insight-canvas" data-up="0.65" data-mode="toss" role="img" aria-label="손바닥 위에서 공을 통통 튕겨 올리는 그림"></canvas>
+          <figcaption><strong>Toss</strong></figcaption>
+        </figure>
+      </div></div>
+    </div>
+  </section>
+
+ </div>
+</div>
+
+</div>
 
 <!-- P4 Brand Application: 글라스 진입 → 매장 → 제품 A/B 인터랙션 (한 화면에 고정) -->
 <section class="pin" id="application">
  <div class="pin-inner">
-  <div class="stage" id="stage" data-state="explore">
+  <div class="stage loading" id="stage" data-state="explore">
     <div class="head head-low stage-head">
       <div class="head-title reveal">
         <p class="eyebrow">Brand Application</p>
         <h2>제품의 선택에 따라<br>달라지는 가상 공간</h2>
       </div>
       <div class="head-body reveal">
-        <p>제품마다 담긴 콘셉트와 메시지를 단순히 시각적으로 보여주는 것을 넘어, 직접 체험할 수 있는 공간으로 확장할 수 있습니다.</p>
-        <p>실물 제품을 집으면 각 제품의 세계관을 반영한 가상 공간이 펼쳐지고, 움직임에 따라 공간의 연출이 변화하는 AR 아이웨어 기반의 새로운 브랜드 경험, OBJECT WORLDS를 제안합니다.</p>
+        <p>제품마다 담긴 콘셉트와 메시지를 단순히 시각적으로 보여주는 것을 넘어, 직접 체험할 수 있는 공간으로 확장할 수 있습니다.<br class="dbr">
+        실물 제품을 집으면 각 제품의 세계관을 반영한 가상 공간이 펼쳐지고, 움직임에 따라 공간의 연출이 변화하는<br class="dbr">
+        AR 아이웨어 기반의 새로운 브랜드 경험, OBJECT WORLDS를 제안합니다.</p>
       </div>
     </div>
     <div class="store" id="store">
@@ -116,13 +144,13 @@
     <canvas class="world" id="world"></canvas>
     <span class="stage-tag stage-tag-world" id="worldTag"></span>
     <button class="drop" id="drop" type="button" tabindex="-1">내려놓기</button>
-    <button class="product product-a" data-id="A" type="button" tabindex="-1" aria-hidden="true"><i></i><span>Product A</span></button>
-    <button class="product product-b" data-id="B" type="button" tabindex="-1" aria-hidden="true"><i></i><span>Product B</span></button>
+    <button class="product product-a" data-id="A" type="button" tabindex="-1" aria-hidden="true"><i></i><span><b>Object A</b><em>Untamed</em><small>Meadow Grass Radiant</small></span></button>
+    <button class="product product-b" data-id="B" type="button" tabindex="-1" aria-hidden="true"><i></i><span><b>Object B</b><em>Veil</em><small>Breeze Sunset Stillness</small></span></button>
     <ol class="steps" aria-hidden="true">
-      <li data-step="explore">01 Explore</li>
-      <li data-step="pickup">02 Pick Up</li>
-      <li data-step="interact">03 Interact</li>
-      <li data-step="return">04 Return</li>
+      <li data-step="explore" data-label="01 Explore">01 Explore</li>
+      <li data-step="pickup" data-label="02 Pick Up">02 Pick Up</li>
+      <li data-step="interact" data-label="03 Interact">03 Interact</li>
+      <li data-step="return" data-label="04 Return">04 Return</li>
     </ol>
     <p class="concept">Concept Simulation</p>
     <p class="hint" id="hint" aria-live="polite"></p>
@@ -136,12 +164,12 @@
       <div class="">
         <p class="eyebrow">For User</p>
         <h2>수동적인 감상에서<br>능동적인 탐색으로</h2>
-        <p class="body">방문객은 브랜드가 제시하는 콘텐츠를 감상하는 데 그치지 않고, 제품과 직접 상호작용하며 자신만의 방식으로 브랜드의 세계관을 탐색하고 경험할 수 있습니다.</p>
+        <p class="body">방문객은 브랜드가 제시하는 콘텐츠를 감상하는 데 그치지 않고,<br class="dbr"> 제품과 직접 상호작용하며 자신만의 방식으로 브랜드의 세계관을<br class="dbr"> 탐색하고 경험할 수 있습니다.</p>
       </div>
       <div class="">
         <p class="eyebrow">For Brand</p>
         <h2>방문객의 참여로<br>확장되는 브랜드 콘텐츠</h2>
-        <p class="body">브랜드는 실물 제품을 새로운 인터랙티브 미디어로 활용하고, 방문객의 반응과 참여를 바탕으로 브랜드 콘텐츠를 발전시킬 새로운 가능성을 발견할 수 있습니다.</p>
+        <p class="body">브랜드는 실물 제품을 새로운 인터랙티브 미디어로 활용하고,<br class="dbr"> 방문객의 반응과 참여를 바탕으로 브랜드 콘텐츠를 발전시킬<br class="dbr"> 새로운 가능성을 발견할 수 있습니다.</p>
       </div>
     </div>
   </div>
@@ -150,7 +178,7 @@
 
 <!-- Contact (푸터) -->
 <footer class="contact" id="contact">
-  <h2 class="contact-title">Contact.</h2>
+  <h2 class="contact-title">Contact</h2>
   <div class="contact-grid">
     <div>
       <p class="contact-label">Based In</p>
@@ -168,18 +196,20 @@
   <p class="contact-name">Jo Beomjun</p>
 </footer>
 
-<script src="assets.js?v=1204a"></script>
-<script src="main.js?v=1204a"></script>
+<script src="assets.js?v=1202z"></script>
+<script src="main.js?v=1202z"></script>
+<script src="smooth.js?v=1202t1"></script>
+<script src="deck.js?v=1202zh"></script>
 
-<script src="p4.js?v=1204a"></script>
-<script src="glasses.js?v=1204a"></script>
+<script src="p4.js?v=1203a1"></script>
+<script src="glasses.js?v=1203a1"></script>
 <script type="importmap">{ "imports": {
   "three": "./vendor/three/three.module.min.js",
   "three/addons/": "./vendor/three/"
 } }</script>
-<script type="module" src="glasses3d.js?v=1204a"></script>
-<script type="module" src="p3.js?v=1204a"></script>
-<script type="module" src="store3d.js?v=1204a"></script>
+<!-- 3D 장면(손 그림·안경·매장)은 lazy3d.js 가 나중에 불러옵니다: 처음에 한꺼번에 준비하면 화면이 2.5초쯤 멈춰, 새로고침 직후의 스크롤 효과가 안 나옴 -->
+<script>window.LAZY3D = ["p3.js?v=1203T2", "glasses3d.js?v=1203T2", "store3d.js?v=1203T2"];</script>
+<script src="lazy3d.js?v=1203T2"></script>
 <!-- world3d.js (화면 전체를 덮는 이전 가상 공간)는 AR 방식으로 바꾸며 뺌. 되돌리려면 이 줄을 살리고 store3d.js 의 grow 를 내보내지 않으면 됨 -->
 </body>
 </html>

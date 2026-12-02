@@ -93,6 +93,7 @@ let idle = 99, settle = 1, lastN = null, scr = 0, flap = 0;
 // 제품 상태를 넣어 줌: nx·ny = 제품의 자리(-1~1, 화면에서의 좌우·높낮이), hold = 들고 있는 정도(0~1).
 // PoC 에서 마우스가 하던 일을 그대로 함 — 자리는 골짜기가 따라갈 곳, 화면 기준 빠르기는 펄럭임의 세기.
 function drive(dt, nx, ny, hold) {
+  if (warm <= WARM) warmUp(WARM); // 사전 준비가 덜 끝났으면 마저 끝냄
   const x = 13 * clamp(nx, -1, 1), y = lerp(6.6, 15, clamp(ny * 0.5 + 0.5, 0, 1));
   if (lastN === null) lastN = [nx, ny];
   const sv = dt > 0 ? Math.hypot(nx - lastN[0], ny - lastN[1]) / dt : 0; lastN[0] = nx; lastN[1] = ny;
@@ -172,13 +173,22 @@ function sub() {
   forces(simT, H); cloth.step(H, 0.008, 5); limit();
 }
 function step(dt) {
+  if (warm <= WARM) warmUp(WARM);
   bank = Math.min(bank + dt, 5 * H);
   while (bank >= H) { sub(); bank -= H; }
   cloth.normals();
 }
 cloth.normals();
-for (let i = 0; i < 420; i++) { sub(); if (i % 3 === 0) cloth.normals(); }      // 처음 모양이 자리 잡을 때까지 미리 돌림
-cloth.normals();
+// 처음 모양이 자리 잡을 때까지 미리 돌림(420번).
+// (2026-12-02) 한 번에 다 돌리면 화면이 2초쯤 멈춰서(실측), 세 번씩 나눠 틈틈이 돌립니다. 돌리는 횟수와 순서는 같아서 자리 잡힌 모양도 같습니다.
+// 다 돌기 전에 천을 써야 하면(drive·step) 남은 만큼을 그 자리에서 마저 돌립니다.
+const WARM = 420;
+let warm = 0;
+function warmUp(n) {
+  for (; n > 0 && warm < WARM; n--, warm++) { sub(); if (warm % 3 === 0) cloth.normals(); }
+  if (warm === WARM) { warm++; cloth.normals(); }
+}
+(function later() { warmUp(3); if (warm <= WARM) setTimeout(later, 0); })();
 
 
 // 그릴 준비: 천의 점을 형상에 옮기고 접힌 자국을 얹음. camera 는 비쳐 드는 빛의 방향을 화면 기준으로 바꾸는 데 씀

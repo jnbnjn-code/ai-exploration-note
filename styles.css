@@ -1,6 +1,6 @@
 /* 기준: 1920px 화면에서 1rem = 10px. 화면 폭에 따라 전체가 비례해 줄어듭니다. */
 :root {
-  --bg: #f9f8f6;
+  --bg: #fff; /* 표지만 #f9f8f6 (.cover) */
   --ink: #1f1f1f;
   --sub: #6b6b6b;
   --mute: #8a8a8a;
@@ -83,7 +83,7 @@ figcaption strong { display: block; font-weight: 600; }
 .insight-graphic figcaption { text-align: center; }
 
 /* P4: 글라스 진입 + 무대를 한 화면에 고정. 높이가 길수록 진입 연출이 천천히 진행됩니다 */
-.pin { position: relative; height: 1000vh; }
+.pin { position: relative; height: 1279.7vh; }
 .pin-inner { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .glasses { position: absolute; inset: 0; z-index: 10; background: var(--bg); overflow: hidden; }
 .glasses.done { visibility: hidden; }
@@ -106,9 +106,9 @@ figcaption strong { display: block; font-weight: 600; }
 .store-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .store.has-3d .store-floor, .store.has-3d .plinth { display: none; }
 .stage.far .product { pointer-events: none; }
-.stage .product span, .stage .hint { transition: opacity 0.4s; }
-.stage .stage-head { transition: opacity 0.5s; }
-.stage.busy .stage-head { opacity: 0; }
+.stage .product span, .stage .hint { transition: opacity 0.8s cubic-bezier(0.5, 0, 0.5, 1), translate 0.8s cubic-bezier(0, 0, 0.2, 1); }
+.stage .stage-head { transition: opacity 1s cubic-bezier(0.5, 0, 0.5, 1), translate 1s cubic-bezier(0, 0, 0.2, 1); }
+.stage.busy .stage-head { opacity: 0; translate: 0 12px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
 /* 제품은 매장 장면(store3d.js) 안의 입체로 옮겼고, 이 버튼은 받침대 위 이름표로만 씁니다 */
 .stage .product { pointer-events: none; cursor: default; }
 .stage .product i, .stage .drop { display: none; }
@@ -154,8 +154,11 @@ figcaption strong { display: block; font-weight: 600; }
 .stage[data-state="interact"] .drop.near { opacity: 1; border-style: solid; }
 
 .steps { position: absolute; left: var(--mx); top: 4rem; z-index: 5; display: flex; gap: 2.8rem; list-style: none; font-size: 1.3rem; color: var(--ui-mute); pointer-events: none; }
-.steps li { transition: color 0.4s; }
-.steps li.on { color: var(--ui); }
+.steps li { transition: color 0.7s ease; }
+.steps li.on { color: var(--ui); font-weight: 500; }
+/* 켜질 때 굵어져도 옆 글자가 밀리지 않게: 각 단계의 자리 폭을 처음부터 굵은 글자 기준으로 잡아 둠 (보이지 않는 굵은 글자를 높이 0 으로 깔) */
+.steps li { display: flex; flex-direction: column; align-items: center; }
+.steps li::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 500; }
 .concept { position: absolute; right: var(--mx); top: 4rem; z-index: 5; font-size: 1.3rem; color: var(--ui-mute); pointer-events: none; }
 .hint { position: absolute; left: 0; right: 0; bottom: 4rem; z-index: 5; text-align: center; font-size: 1.5rem; color: var(--ui); pointer-events: none; transition: color 0.4s; }
 
@@ -163,6 +166,7 @@ figcaption strong { display: block; font-weight: 600; }
 .value { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; padding: 0 var(--mx); opacity: 0; pointer-events: none; }
 .value-cols { position: relative; display: grid; grid-template-columns: 56.3rem 46rem; margin-left: 44rem; margin-top: -6rem; }
 .value-cols .eyebrow { font-size: 1.4rem; margin-bottom: 1.8rem; }
+.value-cols h2 .ln { display: block; } /* 제목의 한 줄 (glasses.js 가 감쌈). 줄마다 따로 등장 */
 .value-cols .body { margin-top: 5rem; max-width: 46rem; }
 
 /* Contact (푸터) */
@@ -175,6 +179,96 @@ figcaption strong { display: block; font-weight: 600; }
 .contact-grid a:hover .arrow { transform: translate(0.3rem, -0.3rem); }
 .contact-grid a:hover .contact-value { text-decoration: underline; text-underline-offset: 0.4rem; }
 .contact-name { grid-column: 1 / -1; justify-self: end; margin-top: 11rem; font-size: 2.8rem; letter-spacing: -0.01em; }
+
+/* ───── 표지 + P1~P3: Figma "Section 5" 수치 그대로 (1920×1080 기준). 글자·여백은 창 크기와 무관하게 고정(px)이고, 창이 줄면 그림만 줄어듭니다 ───── */
+.intro { position: relative; }
+/* 표지는 제자리에 붙어 있고, 다음 화면(P1)이 그 위를 덮으며 올라옵니다 */
+.cover { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100svh; color: #222; background: #f9f8f6; }
+.cover-note { left: 20px; top: 32px; font-size: 26px; line-height: 36px; letter-spacing: 0; }
+.cover-name { right: 20px; bottom: 32px; font-size: 26px; line-height: 36px; letter-spacing: 0; }
+.cover-title { transform: translate(-50%, -50%); font-size: 48px; line-height: 52px; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; }
+.cover-title span + span { padding-left: 35px; }
+
+/* 고정 구간: 머무는 구간 30vh × 3 + 전환 110vh × 2 + 화면 한 장(100vh). deck.js 의 HOLD·TRANS 와 맞춥니다 */
+.deck { position: relative; z-index: 1; height: 410vh; background: #fff; }
+/* 격자: 양쪽 여백 8, 간격 8 세 번을 뺀 폭을 4등분. 그림이 앞의 세 칸, 본문이 네 번째 칸 */
+.deck-inner { --col: calc((100% - 40px) / 4); position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #fff; color: #222; }
+.slide { position: absolute; inset: 0; }
+.slide + .slide { visibility: hidden; } /* 스크립트가 켜기 전에 뒤 화면이 겹쳐 보이지 않게 */
+.slide-head, .slide-body, .deck figure { will-change: opacity, transform; }
+.deck .eyebrow { position: absolute; left: 22px; top: 36px; margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: #222; }
+.deck h2 { position: absolute; left: 20px; top: 68px; font-size: 26px; font-weight: 500; line-height: 36px; letter-spacing: -0.3px; color: #222; white-space: nowrap; }
+.deck h2 .latin { font-weight: 400; }
+.deck h2 .ln { display: block; will-change: transform, opacity; } /* 제목의 한 줄 (deck.js 가 감쌈). 줄마다 따로 등장 */
+.slide-body { position: absolute; right: 8px; top: 210px; width: var(--col); padding: 2px 12px 0 4px; /* 칸 안쪽: 왼쪽 4, 오른쪽 12 (Figma 글상자 1446~1900, 위 212) */ font-size: 14px; line-height: 20px; color: #525252; }
+.slide-body h3 { margin-bottom: 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: #222; }
+.slide-body div + div { margin-top: 20px; }
+/* 그림 영역: 왼쪽 8, 위 210, 아래 8. 오른쪽은 본문 칸 하나 + 간격 8 + 바깥 여백 8 을 비움 */
+.panels { position: absolute; left: 8px; right: calc(var(--col) + 16px); top: 210px; bottom: 8px; display: grid; gap: 8px; }
+.panels.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.panels.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.panel { container-type: inline-size; position: relative; overflow: hidden; background: #f7f7f7; border-radius: 6px; }
+.panel-in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+/* 설명 글은 그림 아래에 띄워 둡니다(자리 54 = 간격 16 + 두 줄 38). 줄 수가 달라져도 옆 그림과 높이가 어긋나지 않게 */
+.deck figure { position: relative; margin-bottom: 54px; }
+.deck figcaption { position: absolute; left: 0; top: 100%; margin: 16px 0 0 14px; font-size: 12px; line-height: 18px; color: #222; width: calc(50cqw + 50% - 26px); } /* 폭: 그림 왼쪽 끝부터 칸 오른쪽 여백까지. 넓으면 한 줄, 좁아지면 줄바꿈 */
+.deck figcaption strong { margin-bottom: 2px; font-weight: 500; }
+/* P1 영상 709×400, 모서리 12 */
+.deck .fig-wide { width: min(85.33%, calc((100svh - 366px) * 709 / 400)); }
+.deck .media-wide { aspect-ratio: 709 / 400; border-radius: 20px; } /* 시험: 12 → 8 (여백·간격 8 과 같은 값) */
+/* P2 폰 323×700, 모서리 48 (폭에 비례) */
+#experiment figure { width: min(300px, 63.83cqw, calc((100svh - 336px) * 323 / 700)); }
+.deck .media-phone { width: 100%; aspect-ratio: 323 / 700; border-radius: 15.5% / 7.15%; } /* 아이폰 화면 모서리: 폭의 15.5% (참고 사진에서 실측: 화면 폭 581 에 반경 약 90). 폭 323 에서 50px, 폰이 줄면 같이 줄어듬 */
+/* P3 손 그림 420×308, 이름은 가운데 */
+.deck .fig-hand { margin-bottom: 30px; width: min(420px, 90%, calc((100svh - 316px) * 420 / 308)); }
+.deck .fig-hand canvas {
+  /* 그림 칸(420×308)보다 위로 65% 더 넓은 캔버스: 위로 튀는 공과 번지는 빛이 잘리지 않게 (p3.js 의 data-up 과 같은 값) */
+  display: block; width: 100%; height: auto; aspect-ratio: 420 / 508.2; margin-top: -47.667%; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, #000 87.9%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, #000 87.9%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.deck .fig-hand figcaption { margin: 12px 0 0; width: 100%; text-align: center; }
+
+@media (min-width: 769px) {
+  /* P1·P2: 회색 판 없이 그림을 격자에 바로 놓습니다 */
+  #discovery .panel, #experiment .panel { background: none; border-radius: 0; overflow: visible; }
+  #discovery .panel-in, #experiment .panel-in { align-items: flex-start; justify-content: flex-start; }
+  #discovery figure, #experiment figure { margin-bottom: 0; }
+  /* P1: 영상이 칸을 꽉 채우고(709), 영상의 위쪽은 오른쪽 본문 글이 끝나는 자리보다 20 아래에 둡니다 (1920 에서 위 312).
+     --p1-gap = 본문 글 높이 + 20. 본문 줄 수가 창 폭에 따라 달라져서 deck.js 가 재어 넣습니다. 창이 낮으면 영상을 줄여 아래 여백 40 을 남깁니다 */
+  #discovery .fig-wide { width: min(100%, calc((100svh - 304px - var(--p1-gap, 102px)) * 709 / 400)); margin-top: var(--p1-gap, 102px); }
+  /* P2: 폰 세 개(323×700, 사이 40)를 그림 영역 가운데에, 위에 붙여서 */
+  /* 창이 낮아지면 폰도 줄어들어, 설명 글 아래에 항상 116 의 여백이 남습니다 (380 = 위 210 + 설명 글 54 + 아래 116) */
+  #experiment .panels { grid-template-columns: repeat(3, minmax(0, min(323px, calc((100svh - 380px) * 323 / 700)))); gap: 40px; justify-content: center; }
+  #experiment figure { width: 100%; }
+  /* P3: 회색 판 없이. 손 그림과 이름은 4등분 격자의 앞 세 칸 각각의 가운데 */
+  #insight .panel { background: none; border-radius: 0; overflow: visible; }
+  /* 세로 위치는 P1 영상과 같은 기준: 그림 칸의 위쪽이 본문 글 아래 끝보다 20 아래 (1920 에서 위 312) */
+  #insight .panel-in { align-items: flex-start; }
+  #insight .fig-hand { margin-top: calc(var(--p1-gap, 102px) + 40px); width: min(420px, 90%, calc((100svh - 320px - var(--p1-gap, 102px)) * 420 / 308)); } /* P1 영상보다 40 아래 */
+  /* 손 그림의 선이 모인 중심이 칸 가운데(이름 위)에 오도록 좌우를 맞춤. 팔이 오른쪽으로 뻗어 있어 그림마다 조금씩 오른쪽으로 치우쳐 있었음 (실측 13·15·20) */
+  #insight .panel:nth-child(1) canvas { transform: translateX(-13px); }
+  #insight .panel:nth-child(2) canvas { transform: translateX(-15px); }
+  #insight .panel:nth-child(3) canvas { transform: translateX(-20px); }
+}
+
+/* 표지가 덮일 때의 흐림·떠오름: 브라우저가 스크롤 위치에 직접 묶어 처리합니다(스크롤 연동 애니메이션).
+   스크립트로 하면, 새로고침 직후 3D 장면을 준비하느라 화면이 바쁜 몇 초 동안 스크롤은 되는데 효과가 따라오지 못함.
+   지원하지 않는 브라우저에서는 deck.js 가 같은 값으로 대신 처리합니다. (값을 바꿀 때는 deck.js 의 표지 부분도 같이) */
+@keyframes cover-rise { to { translate: 0 -28svh; } }
+@keyframes cover-blur { to { filter: blur(56px); opacity: 0.55; scale: 1.2; } }
+@supports (animation-timeline: view()) {
+  @media (min-width: 769px) {
+    .intro { timeline-scope: --deck; }
+    .deck { view-timeline: --deck block; }
+    .cover > * {
+      animation: cover-rise linear both, cover-blur cubic-bezier(0.42, 0, 0.58, 1) both;
+      animation-timeline: --deck, --deck;
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
 
 /* 등장 */
 .reveal { opacity: 0; transform: translateY(1.6rem); transition: opacity 0.9s ease, transform 0.9s ease; }
@@ -236,3 +330,89 @@ figcaption strong { display: block; font-weight: 600; }
 }
 /* 매장 화면에서 글자가 공간의 선(벽·줄·진열)과 겹쳐도 읽히도록 글자 주변을 바탕색으로 번지게 */
 .stage[data-state="explore"] .hint, .stage .stage-head, .stage .product span { text-shadow: 0 0 0.4rem var(--bg), 0 0 0.4rem var(--bg), 0 0 0.8rem var(--bg), 0 0 0.8rem var(--bg); }
+
+/* 모바일: 표지~P3는 고정·전환 없이 위에서 아래로 쌓습니다 (deck.js 도 이 폭에서는 쉽니다) */
+@media (max-width: 768px) {
+  .cover { position: relative; }
+  .deck { height: auto; }
+  .deck-inner { position: static; height: auto; overflow: visible; }
+  .slide, .slide + .slide { position: static; visibility: visible; padding: 8rem 2rem 6rem; }
+  .deck .eyebrow, .deck h2, .slide-body, .panels { position: static; }
+  .deck .eyebrow { margin-bottom: 1.2rem; }
+  .deck h2 { font-size: 2.4rem; line-height: 3.4rem; white-space: normal; }
+  .slide-body { width: auto; right: auto; padding: 0; margin-top: 2.4rem; font-size: 1.5rem; line-height: 2.6rem; }
+  .slide-body h3 { font-size: 1.5rem; line-height: 2.6rem; }
+  .panels, .panels.cols-2, .panels.cols-3 { grid-template-columns: 1fr; margin-top: 4rem; }
+  .panel-in { position: static; padding: 4rem 0; }
+  .deck .fig-wide { width: 86%; }
+  #experiment figure { width: 24rem; }
+  .deck .fig-hand { width: 86%; }
+  .deck figure, .deck .fig-hand { margin-bottom: 0; }
+  .deck figcaption { position: static; width: auto; }
+}
+
+/* ───── P4·P5·푸터: Figma "Section 5" 수치 (1920×1080 기준). 글자는 창 크기와 무관하게 고정(px) ───── */
+.stage { --ui: #222; --ui-mute: #8a8a8a; }
+.stage.dark { --ui: #fff; --ui-mute: rgba(255, 255, 255, 0.5); }
+/* 제품 B 까지 다 보고 내려놓은 뒤에는 "스크롤하면 손이 제품을 집어 듭니다" 안내가 다시 뜨지 않게 (p4.js 가 done 을 붙임) */
+.stage.done[data-state="explore"] .hint, .stage.done[data-state="return"] .hint { opacity: 0; }
+/* 안내 글이 바뀔 때: 옅어진 뒤 글을 바꾸고 다시 나타남 (p4.js 의 setHint). 사라질 때는 조금 빠르게 */
+/* 사라질 때는 제자리에서 옅어지기만 합니다. 아래로 내려가는 이동은 다 사라진 뒤(0.4초 후)에 한 번에 일어나고, 그 자리에서 다시 떠오르며 나타남 */
+.stage .hint.swap { opacity: 0; translate: 0 8px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
+.stage.far .stage-head { translate: 0 12px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
+.stage.far .product span, .product.held span { translate: 0 8px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
+/* 3D 매장이 준비되기 전(새로고침 직후): 예전 임시 매장과 글자를 숨김. p4.js 가 첫 장면을 그린 뒤 loading 을 뗌 */
+.stage.loading .store-floor, .stage.loading .plinth, .stage.loading .product, .stage.loading .stage-head, .stage.loading .hint, .stage.loading .steps { visibility: hidden; }
+/* P4 처음: 가운데 글만 보이는 동안에는 단계 표시·이름표·안내 글을 숨김 (p4.js 의 intro) */
+.steps { transition: opacity 0.8s cubic-bezier(0.5, 0, 0.5, 1); }
+.stage.intro .steps, .stage.intro .product span, .stage.intro .hint { opacity: 0; transition-duration: 0.4s; }
+/* 제품을 들고 있는 동안: 마우스 커서를 숨기고 손이 커서 역할을 함 */
+.stage.holding, .stage.holding * { cursor: none; }
+/* Figma 에서 뺀 글자: Concept Simulation, 임시 매장·가상 공간 이름표 */
+.concept, .stage-tag { display: none; }
+@media (max-width: 768px) { .dbr { display: none; } }
+@media (min-width: 769px) {
+  /* 단계 표시: 위 가운데 */
+  .steps { left: 0; right: 0; top: 36px; justify-content: center; gap: 27px; font-size: 12px; line-height: 18px; }
+  /* 안내 글: 매장 그림 맨 아래 띠의 세로 정중앙. 띠의 위·아래 선은 창 크기와 상관없이 화면 높이의 92.45% 와 97.55% 에 있음(실측) */
+  .hint { top: 95%; bottom: auto; transform: translateY(-50%); font-size: 12px; line-height: 18px; }
+  .stage:not(.dark) .hint { color: #525252; }
+  /* 제품 이름표 */
+  /* 오브젝트 이름표 (Figma 2220:219824): Object A / 이름 / 키워드 세 줄, 가운데 정렬. 묶음의 아래쪽이 1080 기준 예전 한 줄 이름표보다 8 위 */
+  .stage .product span { bottom: -1.58svh; display: flex; flex-direction: column; align-items: center; white-space: nowrap; text-align: center; color: #222; }
+  .stage .product span b { font-size: 14px; font-weight: 500; line-height: 20px; }
+  .stage .product span em { margin-top: 12px; font-style: normal; font-size: 26px; font-weight: 400; line-height: 36px; letter-spacing: -0.3px; }
+  .stage .product span small { margin-top: 4px; font-size: 12px; font-weight: 500; line-height: 18px; color: #8a8a8a; word-spacing: 9px; } /* 키워드 사이 12 */
+  /* 머리말·제목·본문: 화면 가운데 정렬 한 묶음 (1080 에서 위 277) */
+  .stage-head { display: block; top: 25.65svh; padding: 0; text-align: center; color: #222; }
+  .stage-head .eyebrow { margin: 0 0 12px; font-size: 14px; font-weight: 500; line-height: 20px; color: #222; }
+  .stage-head h2 { font-size: 26px; font-weight: 500; line-height: 36px; letter-spacing: -0.3px; } /* 다른 화면의 제목과 같은 크기 (Figma 에는 14/20 으로 돼 있었음) */
+  .stage-head .head-body { max-width: none; padding-top: 32px; }
+  .stage-head .head-body p { font-size: 14px; line-height: 20px; color: #525252; }
+
+  /* P5: 흰 바탕 위에 회색 판 두 장(여백 8, 사이 8), 판마다 가운데 정렬 글 묶음 */
+  .value { display: block; padding: 0; }
+  .value-cols { position: absolute; inset: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .value-cols > div { padding-top: calc((100svh - 16px) * 0.3675); background: #f7f7f7; border-radius: 20px; text-align: center; color: #222; } /* 시험: 6 → 12 → 8 */
+  /* 판의 바탕: 왼쪽은 오브젝트 A 의 초원, 오른쪽은 오브젝트 B 의 협곡을 크게 흐려서 깔고, 글자가 읽히도록 흰 막을 얇게 덮음 */
+  .value-cols > div { position: relative; overflow: hidden; isolation: isolate; }
+  .value-cols > div::before { content: ""; position: absolute; inset: -120px; z-index: -2; background: center / cover no-repeat; filter: blur(80px) saturate(1.1) brightness(1.12); }
+  .value-cols > div:nth-child(1)::before { background-image: url("assets/meadow/wind.jpg"); }
+  .value-cols > div:nth-child(2)::before { background-image: url("assets/canyon/canyon.jpg"); }
+  .value-cols > div::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.76); }
+  .value-cols .eyebrow { margin: 0 0 12px; font-size: 14px; font-weight: 500; line-height: 20px; color: #222; }
+  .value-cols h2 { font-size: 26px; font-weight: 500; line-height: 36px; letter-spacing: -0.3px; }
+  .value-cols .body { margin: 32px auto 0; max-width: 454px; font-size: 14px; line-height: 20px; color: #3a3a3a; } /* 색 배경 위라 다른 화면의 본문(#525252)보다 조금 진하게 */
+
+  /* 푸터: 높이 310, 선 없음 */
+  .contact { position: relative; display: block; height: 310px; padding: 0; border-top: 0; background: #fff; }
+  .contact-title { position: absolute; left: 20px; top: 47px; font-size: 26px; line-height: 36px; letter-spacing: 0; color: #222; }
+  .contact-grid { display: block; }
+  .contact-grid > * { position: absolute; top: 52px; }
+  .contact-grid > :nth-child(1) { left: 26.82%; }
+  .contact-grid > :nth-child(2) { left: 50.73%; }
+  .contact-grid > :nth-child(3) { left: 74.22%; }
+  .contact-label { font-size: 20px; line-height: 28px; letter-spacing: -0.4px; color: #1f1f1f; }
+  .contact-value { margin-top: 2px; font-size: 14px; line-height: 20px; letter-spacing: -0.2px; color: #8a8a8a; }
+  .contact-name { position: absolute; right: 20px; bottom: 52px; margin: 0; font-size: 26px; line-height: 36px; letter-spacing: 0; color: #222; }
+}

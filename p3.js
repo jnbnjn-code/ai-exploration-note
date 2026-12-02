@@ -5,12 +5,13 @@
 // 손은 관절이 들어 있는 3D 모델(assets/hand-left.glb, WebXR 표준 손 · MIT 라이선스)이고,
 // 면은 배경색으로 칠한 뒤 윤곽만 가는 선으로 그립니다. 손을 다른 장면에서 쓸 때도 makeHand() 를 그대로 씁니다.
 import * as THREE from "three";
-import { INK, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203s";
+import { INK, LINE_W, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203T2";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { makeFx } from "./p3fx.js?v=1202z"; // 행동에 따라 일어나는 가상의 변화(등고선 · 모래 무늬 · 연속 사진)
 
-const LINE = 1; // 선 굵기(px) — 전체 그림 공통
+const LINE = LINE_W; // 선 굵기(px) — 전체 그림 공통
 const RB = 2.9; // 공의 반지름 (cm) — 세 장면 모두 같은 공 (촬영한 영상 속 공의 크기)
 const LIFT_URL = "assets/lift-motion.json", SHAKE_URL = "assets/shake-grip.json";
 const SHAKE_PERIOD = 2.4, SHAKE_ANGLE = 0.2; // 흔들기: 한 번 왕복(초), 팔이 좌우로 기우는 각도(rad) — 영상은 0.8초, 약 0.19
@@ -79,6 +80,9 @@ function makeScene(canvas, mode, index, gltf, motion, shakeGrip) {
   // ── 손과 팔
   const limb = makeLimb(gltf, solid, GRIPS, stage), H = limb.hand;
   const hand = H.group;
+  // 가상의 변화: 공의 자리(무대를 뒤집기 전 좌표 → 화면 좌표)만 넘겨주면 그 둘레에 그림
+  const fx = makeFx(mode, { scene, camera, rb, still }), fxBall = V(0, 0, 0), fxIn = { rest: V(0, 0, 0), air: 0 };
+  let fxT = 0;
 
   // 손의 방향을 '손가락이 향하는 쪽 F'와 '손바닥이 향하는 쪽 N'으로 정하고, 손 좌표의 한 점(anchor)이 world 위치에 오도록 놓습니다.
   // 팔은 손목에서 팔꿈치(elbow)를 향해 뻗습니다. 손과 팔의 방향이 다르면 그만큼 손목이 꺾입니다.
@@ -95,14 +99,18 @@ function makeScene(canvas, mode, index, gltf, motion, shakeGrip) {
 
   // ── 화면 크기
   let W = 0, Hh = 0;
-  const target = V(-3, mode === "toss" ? 5 : 4.5, 0); // x 를 왼쪽으로 옮겨 손과 공이 그림 가운데로 오게 함 (팔은 오른쪽 가장자리에서 더 일찍 잘림)
+  const target = V(-3, mode === "toss" ? -0.8 : 4.5, 0); // x 를 왼쪽으로 옮겨 손과 공이 그림 가운데로 오게 함 (팔은 오른쪽 가장자리에서 더 일찍 잘림)
   const LIFT_LOOK = V(2, 9.5 + (LIFT_RISE - 10) / 2, 0), LIFT_DIST = 82.3; // 들어 올리는 장면: 카메라가 바라보는 점과 거리(cm)
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     W = w; Hh = h;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    // 캔버스는 그림 칸보다 위로 더 넓습니다(data-up = 칸 높이에 대한 비율). 구도는 아래쪽의 칸 크기(w × h0)로 잡고, 늘어난 위쪽은 같은 축척으로 그려
+    // 손의 크기·위치는 그대로 두고 위로 튀거나 번지는 그림만 잘리지 않게 합니다
+    const up = parseFloat(canvas.dataset.up) || 0, h0 = h / (1 + up);
+    camera.aspect = w / h0;
+    if (up) camera.setViewOffset(w, h0, 0, h0 - h, w, h); else camera.clearViewOffset();
     if (lift) {
       // 영상을 찍은 방향에서 보되, 다른 두 그림처럼 멀리서 좁은 화각으로 봅니다 (가까이서 찍은 영상의 원근감은 빼고)
       const c = motion.camera.position, k = Math.max(1, 1.3 / camera.aspect) * LIFT_DIST;
@@ -117,6 +125,7 @@ function makeScene(canvas, mode, index, gltf, motion, shakeGrip) {
     camera.updateProjectionMatrix();
     sketch.resize(w, h);
     ink.resolution.set(w, h);
+    fx.resize(w, h, renderer.getPixelRatio());
   }
 
   // ── 장면별 움직임. t: 초
@@ -228,8 +237,13 @@ function makeScene(canvas, mode, index, gltf, motion, shakeGrip) {
       elbow.copy(tossArm).applyQuaternion(hq).add(tmp.copy(H.wrist).applyQuaternion(hq).add(hp));
       limb.place(hq, hp, elbow);
       ball.position.set(0, p.y + air, 0);
+      fxIn.air = air;
       ball.quaternion.setFromEuler(e.set(t * 2.2, 0.4, t * 1.3));
     }
+    if (lift) fxIn.rest.copy(grip.ball).applyQuaternion(grip.q).add(grip.p).setX(fxIn.rest.x * flip); // 놓여 있을 때의 공의 자리
+    else if (shake) fxIn.rest.copy(grip.ball).applyQuaternion(shake.q).add(shake.p).setX(fxIn.rest.x * flip); // 흔들림의 가운데
+    fxBall.copy(ball.position).setX(ball.position.x * flip);
+    fx.update(t, Math.min(0.05, Math.max(0.001, t - fxT)), fxBall, fxIn); fxT = t;
     renderer.render(scene, camera);
   }
 

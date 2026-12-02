@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { makeRig, solveThumb } from "./handrig.js?v=1203s";
 
-export const INK = 0x1f1f1f, PAPER = 0xf9f8f6;
+export const INK = 0x585858, PAPER = 0xffffff; // 선 색: 회색 톤 (이전 0x1f1f1f)
+export const LINE_W = 0.75; // 선 굵기(px): 모든 장면 공통 (이전 1)
 const HAND_URL = "assets/hand-left.glb";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -26,7 +27,9 @@ export const loadHand = () => new GLTFLoader().loadAsync(HAND_URL);
 //   엄지 윗선이나 손바닥 뿌리의 선이 끊겨 보임 → 손이 쥐는 물건만 면을 skinBack 보다 조금 더 뒤로 물려, 닿은 자리에서도 손의 선이 물건 위에 그려지게 함
 // armOutside: 팔의 윤곽선은 손·팔 자신의 면이 그려진 자리에는 그리지 않음 (바깥 테두리만 남김). 손목이 꺾이면 팔뚝의 선이 손등·손바닥 안쪽까지 겹쳐 들어와
 //   손과 팔이 따로 붙은 것처럼 이음새가 끊겨 보임 — 손의 선(엄지·손가락이 겹치는 선)은 그대로 두고 팔의 선만 막음 (스텐실의 둘째 비트. 화면을 stencil: true 로 만들어야 함)
-export function makeSketch(lineWidth = 1, skinBack = 0.3, solidFront = 0, lineColor = INK, fillBack = 0, armOutside = false) {
+// capCut: 세워 놓은 통·판처럼 위아래가 평평한 물건에서, 평평한 위·아래 면은 윤곽선 껍질에서 뺌. 그 둘레는 따로 선으로 그리는데(바닥 둘레·띠),
+//   껍질까지 그리면 같은 자리에 선이 두 번 겹쳐 그 구간만 굵어짐
+export function makeSketch(lineWidth = 1, skinBack = 0.3, solidFront = 0, lineColor = INK, fillBack = 0, armOutside = false, capCut = false) {
   const fill = fillBack
     ? new THREE.ShaderMaterial({
         uniforms: { back: { value: fillBack }, color: { value: new THREE.Color(PAPER) } },
@@ -37,13 +40,15 @@ export function makeSketch(lineWidth = 1, skinBack = 0.3, solidFront = 0, lineCo
   const px = new THREE.Vector2();
   const hull = new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { px: { value: px }, back: { value: fillBack - solidFront }, color: { value: new THREE.Color(lineColor) } }, // 면을 뒤로 물리면 윤곽선도 같은 만큼 (따로 두면 물린 면 너머로 뒷면이 비쳐 테두리가 굵어짐)
+    uniforms: { px: { value: px }, back: { value: fillBack - solidFront }, color: { value: new THREE.Color(lineColor) }, capCut: { value: capCut ? 1 : 0 } }, // 면을 뒤로 물리면 윤곽선도 같은 만큼 (따로 두면 물린 면 너머로 뒷면이 비쳐 테두리가 굵어짐)
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
       uniform vec2 px;
       uniform float back;
+      varying float vCap;
       void main() {
+        vCap = abs(normal.y);
         #include <skinbase_vertex>
         #include <beginnormal_vertex>
         #include <skinnormal_vertex>
@@ -56,7 +61,7 @@ export function makeSketch(lineWidth = 1, skinBack = 0.3, solidFront = 0, lineCo
         c.xy += n.xy * px * c.w;
         gl_Position = c;
       }`,
-    fragmentShader: "uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }",
+    fragmentShader: "uniform vec3 color; uniform float capCut; varying float vCap; void main(){ if (capCut > 0.5 && vCap > 0.985) discard; gl_FragColor = vec4(color, 1.0);\n#include <colorspace_fragment>\n}",
   });
   // 손(관절로 접히는 모델)용 재질: 손가락이 굽으면 손바닥의 접히는 자리에 살이 살짝 겹치는데, 위의 재질 그대로면 그 얕은 겹침마다 윤곽선이 짧은 선·점으로 비쳐 나옴.
   // 면은 뒤로 밀지 않고 윤곽선 껍질을 보는 방향으로 skinBack(cm)만큼 뒤로 물려, 그보다 얕은 겹침에서는 선이 가려지게 함.
@@ -65,6 +70,7 @@ export function makeSketch(lineWidth = 1, skinBack = 0.3, solidFront = 0, lineCo
   const skinHull = hull.clone();
   skinHull.uniforms.px.value = px;
   skinHull.uniforms.back.value = skinBack;
+  skinHull.uniforms.capCut.value = 0;
   if (solidFront) {
     fill.stencilWrite = true; fill.stencilRef = 1; fill.stencilFunc = THREE.AlwaysStencilFunc; fill.stencilZPass = THREE.ReplaceStencilOp;
     hull.stencilWrite = true; hull.stencilRef = 1; hull.stencilFunc = THREE.NotEqualStencilFunc;

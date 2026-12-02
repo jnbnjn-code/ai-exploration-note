@@ -2,15 +2,14 @@
 // 면은 배경색으로 칠해 뒤쪽 선을 가리고, 모서리만 선으로 그립니다.
 // 나중에 정교한 모델(GLB)이 생기면 buildGlasses() 만 교체하고, 카메라 경로(render)는 그대로 씁니다.
 import * as THREE from "three";
-import { makeSketch } from "./hand3d.js?v=1203s";
+import { INK, LINE_W, makeSketch } from "./hand3d.js?v=1203T2";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 const canvas = document.getElementById("glassesCanvas");
-const BG = 0xf9f8f6; // 페이지 배경색
-const INK = 0x1f1f1f; // 선 색
-const LINE_PX = 1; // 선 굵기 (P3 그림과 같은 굵기)
+const BG = 0xffffff; // 페이지 배경색
+const LINE_PX = LINE_W; // 선 굵기 (P3 그림과 같은 굵기)
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -72,6 +71,14 @@ const paper = new THREE.MeshBasicMaterial({ color: BG });
 const glass = new THREE.MeshBasicMaterial({ color: BG, side: THREE.DoubleSide }); // 알의 면 (앞뒤 어느 쪽에서 봐도 보이게)
 // 알의 테두리 선 (알 둘레를 한 줄로 따로 그림). transparent: 알이 뚫리는 면(투명 재질)보다 나중에 그려지게 — 불투명이면 먼저 그려져, 알이 뚫릴 때 선도 함께 지워짐
 const rimLine = new LineMaterial({ color: INK, linewidth: LINE_PX, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// 알 테두리 선을 보는 쪽으로 RIM_PULL(cm)만큼 당겨 그림(화면에서의 자리는 그대로): 선은 테의 두께 가운데에 있어, 구멍의 벽을 거의 옆에서 보는 자리에서는
+//   테의 앞 모서리에 가려지는데, 그 자리는 윤곽선 껍질도 아직 선을 그리지 못해 테두리가 짧게 끊겨 보였음
+const RIM_PULL = 0.2;
+rimLine.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader
+    .replace("vec4 start = modelViewMatrix * vec4( instanceStart, 1.0 );", "vec4 start = modelViewMatrix * vec4( instanceStart, 1.0 ); start.xyz -= normalize( start.xyz ) * " + RIM_PULL.toFixed(3) + ";")
+    .replace("vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );", "vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 ); end.xyz -= normalize( end.xyz ) * " + RIM_PULL.toFixed(3) + ";");
+};
 // 윤곽선 껍질을 보는 방향으로 조금(cm) 뒤로 물림: 휘어진 면은 잘게 나눈 조각들의 방향이 미세하게 달라, 스치듯 보이는 곳에서 조각 경계마다 윤곽선이 잔선으로 비침 → 그보다 얕은 차이는 가려지게
 const HULL_BACK = 0.13;
 const RIM_IN = 0.02; // 알 테두리 선을 구멍의 벽에서 안쪽으로 띄우는 거리(cm)
@@ -218,7 +225,8 @@ const span = (q, a, b) => clamp((q - a) / (b - a));
 const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 const lensLocal = new THREE.Vector3(...wrap([-3.4, -0.1, 0])); // 뒤에서 봤을 때 화면 오른쪽에 오는 렌즈의 가운데
-const target = new THREE.Vector3();
+const target = new THREE.Vector3(), look = new THREE.Vector3();
+const START = { pan: 3.8, roll: 0.065, lift: 0 }; // 시작 장면 보정: 가로 이동(장면 단위), 기울기(rad), 세로 이동
 
 // q: 진입 연출의 진행(0~1).  0 비스듬한 앞모습 → 다가오며 뒤로 돌아섬 → 다리 사이로 들어가 착용하듯 렌즈 너머를 봄 → 1
 function render(q) {
@@ -239,8 +247,13 @@ function render(q) {
   const d = q < 0.5
     ? lerp(38 * k, mid, ease(span(q, 0, 0.5)))
     : lerp(mid, THICK / 2 + 0.35, Math.pow(span(q, 0.5, 0.96), 1.6)); // (알의 뒷면보다 안쪽으로는 들어가지 않음 — 넘어가면 앞쪽 알의 면이 화면을 가림)
-  camera.position.set(target.x, target.y + d * 0.1 * turn, target.z + d);
-  camera.lookAt(target);
+  // 시작 장면 보정(turn 이 1 → 0 으로 줄며 사라짐): 비스듬히 놓인 안경은 다리가 오른쪽으로 뻗어 화면 오른쪽으로 치우치고 오른쪽이 처져 보입니다.
+  // 카메라를 옆으로 옮겨 안경을 화면 가운데로, 카메라를 살짝 기울여 그림을 시계 반대 방향으로 돌려 수평으로 보이게 합니다
+  const O = START, pan = O.pan * k * turn, roll = O.roll * turn, lift = O.lift * k * turn;
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(target.x + pan, target.y + lift + d * 0.1 * turn, target.z + d);
+  look.set(target.x + pan, target.y + lift, target.z);
+  camera.lookAt(look);
 
   // 렌즈가 뚫리며 뒤의 매장이 보임
   const open = ease(span(q, 0.58, 0.8));
