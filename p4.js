@@ -64,9 +64,10 @@
   const input = { zoom: 1, id: null, u: 0, cx: 0, cy: 0, cw: 0, glow: 0 };
   let bandY = -1;
   let introOn = null, introTimer = 0, first = true;
-  // 준비 전에는 예전 임시 매장(선으로 그린 받침대)과 제자리를 못 잡은 글자가 잠깐 보이므로 숨겨 둠(index.html 의 loading). 3D 를 끝내 못 불러오면 8초 뒤 임시 매장이라도 보이게 풀어 줌
+  // 준비 전에는 예전 임시 매장(선으로 그린 받침대)과 제자리를 못 잡은 글자가 보이므로 숨겨 둠(index.html 의 loading · no3d).
+  // 3D 가 늦어지면 8초 뒤 가운데 글(머리말·제목·본문)만 먼저 보이고, 임시 매장·이름표 등(no3d)은 3D 가 그려질 때까지 계속 숨김
   let loading = true;
-  setTimeout(() => { if (loading) { loading = false; stage.classList.remove("loading"); } }, 8000);
+  setTimeout(() => { stage.classList.remove("loading"); }, 8000);
   function frame() {
     requestAnimationFrame(frame);
     const S3 = window.STORE3D, r = stage.getBoundingClientRect();
@@ -84,7 +85,7 @@
     input.cw = holding && performance.now() - lastMove < 1400 ? 1 : 0;
     input.glow = api.glow;
     const view = S3.update(input);
-    if (loading) { loading = false; stage.classList.remove("loading"); } // 3D 매장이 처음 그려진 뒤에 글자를 보임
+    if (loading) { loading = false; stage.classList.remove("loading", "no3d"); } // 3D 매장이 처음 그려진 뒤에 글자를 보임
 
     // 제품 B 를 내려놓은 뒤에는 처음(01 Explore)으로 돌아가지 않고 04 Return 에 머문 채 끝남
     const ended = s >= 1 || (id === "B" && u >= 0.7);

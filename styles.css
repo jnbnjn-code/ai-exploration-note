@@ -367,7 +367,9 @@ figcaption strong { display: block; font-weight: 600; }
 .stage.far .stage-head { translate: 0 12px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
 .stage.far .product span, .product.held span { translate: 0 8px; transition: opacity 0.4s cubic-bezier(0.5, 0, 0.5, 1), translate 0s 0.4s; }
 /* 3D 매장이 준비되기 전(새로고침 직후): 예전 임시 매장과 글자를 숨김. p4.js 가 첫 장면을 그린 뒤 loading 을 뗌 */
-.stage.loading .store-floor, .stage.loading .plinth, .stage.loading .product, .stage.loading .stage-head, .stage.loading .hint, .stage.loading .steps { visibility: hidden; }
+.stage.loading .stage-head { visibility: hidden; }
+/* 3D 매장이 처음 그려지기 전에는 예전 임시 매장(선으로 그린 받침대)·제품 그림·이름표·단계 표시·안내 글을 보이지 않음 — 늦게 불러와도 옛 디자인이 비치지 않게 (2026-12-03) */
+.stage.no3d .store-floor, .stage.no3d .plinth, .stage.no3d .product, .stage.no3d .hint, .stage.no3d .steps { visibility: hidden; }
 /* P4 처음: 가운데 글만 보이는 동안에는 단계 표시·이름표·안내 글을 숨김 (p4.js 의 intro) */
 .steps { transition: opacity 0.8s cubic-bezier(0.5, 0, 0.5, 1); }
 .stage.intro .steps, .stage.intro .product span, .stage.intro .hint { opacity: 0; transition-duration: 0.4s; }
