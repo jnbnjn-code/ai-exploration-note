@@ -5,7 +5,7 @@
 (() => {
   const deck = document.getElementById("deck");
   if (!deck) return;
-  const mobile = window.matchMedia("(max-width: 768px)");
+  const mobile = window.matchMedia("(max-width: 900px)");
   // 고정 구간의 배분(단위 vh). HOLD × 3 + TRANS × 2 + 100 이 styles.css 의 .deck 높이입니다
   const HOLD = 30; // 각 화면에 머무는 길이
   const TRANS = 110; // 전환 한 번의 길이
@@ -116,11 +116,33 @@
   let leaveP = -1, leaveL = -1;
   const LEAVE_TEXT = 0.35, LEAVE_PANEL = 0.2; // P3 가 사라질 때: 글자는 이만큼 더 빨리, 그림은 이만큼 더 느리게 올라감 (화면이 올라가는 속도 대비)
   let wasMobile = false;
+  // 표지의 흐림·떠오름 (CSS 스크롤 연동을 못 쓰는 브라우저용). 넓은 화면·좁은 화면 공통
+  function coverFx(top, vh) {
+    if (cover && !cssCover) {
+      const lin = clamp(1 - top / vh), c = ease(lin); // 흐림은 P1 이 다 올라왔을 때 최대 (70% 에서 최대였던 것을 늦춤)
+      if (lin !== coverL) {
+        // 표지 글자: P1 이 올라오는 속도의 PARALLAX 배로 천천히 위로 따라 올라감 (바탕은 그대로)
+        coverL = lin;
+        const y = lin > 0.0005 ? `translateY(${(-lin * vh * PARALLAX).toFixed(1)}px)` : "";
+        for (const el of coverText) el.style.translate = y ? `0 ${(-lin * vh * PARALLAX).toFixed(1)}px` : "";
+      }
+      if (c !== coverP) {
+        coverP = c;
+        // 흐림은 글자에만 겁니다. (표지 상자 전체에 걸면 바탕색의 가장자리가 흰 배경과 섞이며 화면 테두리에 줄무늬가 생김)
+        for (const el of coverText) {
+          el.style.filter = c > 0.001 ? `blur(${(c * 56).toFixed(2)}px)` : ""; // 최대 56px (18 → 36 → 90 은 과해서 56)
+          el.style.opacity = c > 0.001 ? (1 - 0.45 * c).toFixed(3) : ""; // 넓게 번진 자국이 남도록 덜 옅게
+          el.style.scale = c > 0.001 ? (1 + 0.2 * c).toFixed(3) : ""; // 번지며 바깥으로 퍼지듯 커짐
+        }
+      }
+    }
+  }
   function frame() {
     requestAnimationFrame(frame);
     if (mobile.matches) {
       if (!wasMobile) { reset(); if (cover) { coverP = coverL = -1; for (const el of coverText) el.style.translate = el.style.scale = el.style.filter = el.style.opacity = ""; } inner.style.filter = inner.style.opacity = ""; leaveP = leaveL = -1; for (const el of slides[last].blocks) el.style.translate = ""; slides[last].panels.style.translate = ""; }
       wasMobile = true;
+      coverFx(deck.getBoundingClientRect().top, window.innerHeight); // 좁은 화면에서도 표지는 고정된 채 P1 에 덮이며 흐려짐
       // 쌓아 놓은 화면: 영상마다 화면에 들어오면 처음부터 재생
       for (const v of videos) { const r = v.getBoundingClientRect(); setPlaying(v, r.top < window.innerHeight && r.bottom > 0); }
       return;
@@ -147,24 +169,7 @@
         inner.style.opacity = c > 0.001 ? (1 - 0.75 * c).toFixed(3) : "";
       }
     }
-    if (cover && !cssCover) {
-      const lin = clamp(1 - box.top / vh), c = ease(lin); // 흐림은 P1 이 다 올라왔을 때 최대 (70% 에서 최대였던 것을 늦춤)
-      if (lin !== coverL) {
-        // 표지 글자: P1 이 올라오는 속도의 PARALLAX 배로 천천히 위로 따라 올라감 (바탕은 그대로)
-        coverL = lin;
-        const y = lin > 0.0005 ? `translateY(${(-lin * vh * PARALLAX).toFixed(1)}px)` : "";
-        for (const el of coverText) el.style.translate = y ? `0 ${(-lin * vh * PARALLAX).toFixed(1)}px` : "";
-      }
-      if (c !== coverP) {
-        coverP = c;
-        // 흐림은 글자에만 겁니다. (표지 상자 전체에 걸면 바탕색의 가장자리가 흰 배경과 섞이며 화면 테두리에 줄무늬가 생김)
-        for (const el of coverText) {
-          el.style.filter = c > 0.001 ? `blur(${(c * 56).toFixed(2)}px)` : ""; // 최대 56px (18 → 36 → 90 은 과해서 56)
-          el.style.opacity = c > 0.001 ? (1 - 0.45 * c).toFixed(3) : ""; // 넓게 번진 자국이 남도록 덜 옅게
-          el.style.scale = c > 0.001 ? (1 + 0.2 * c).toFixed(3) : ""; // 번지며 바깥으로 퍼지듯 커짐
-        }
-      }
-    }
+    coverFx(box.top, vh);
     const range = deck.offsetHeight - vh;
     const y = (Math.min(range, Math.max(0, -box.top)) / vh) * 100; // 고정 구간 안에서 스크롤한 거리(vh)
     const t = AT.map((at) => span(y, at, at + TRANS));
@@ -172,5 +177,20 @@
     slides.forEach((s, i) => apply(s, i === 0 ? intro : t[i - 1], i === last ? 0 : t[i]));
 
   }
+  // ── 좁은 화면(쌓아 놓은 P1~P3): 고정 무대 전환 대신, 글과 그림이 화면에 들어올 때 한 번씩 아래에서 떠오르며 나타남
+  //    (넓은 화면의 글자 등장과 같은 값: 12px, 1초. 모양은 styles.css 의 .m-rise — 좁은 화면에서만 적용됨)
+  if (window.IntersectionObserver) {
+    const rise = new IntersectionObserver((list) => {
+      for (const e of list) if (e.isIntersecting) { e.target.classList.add("in"); rise.unobserve(e.target); }
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    deck.querySelectorAll(".slide").forEach((slide) => {
+      slide.querySelectorAll(".slide-head .eyebrow, .slide-head h2, .slide-body, figure").forEach((el, i) => {
+        el.classList.add("m-rise");
+        if (i < 3) el.style.setProperty("--rise-delay", i * 80 + "ms"); // 머리말 → 제목 → 본문 순서로
+        rise.observe(el);
+      });
+    });
+  }
+
   requestAnimationFrame(frame);
 })();

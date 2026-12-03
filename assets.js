@@ -9,9 +9,9 @@ window.ASSETS = {
     case02: { src: "assets/p1-case02.mp4", poster: "" },
   },
   p2: {
-    identify: { src: "assets/p2-identify.mp4", poster: "" },
-    track: { src: "assets/p2-track.mp4", poster: "" },
-    respond: { src: "assets/p2-respond.mp4", poster: "" },
+    identify: { src: "assets/p2-identify-2.mp4", poster: "" },
+    track: { src: "assets/p2-track-2.mp4", poster: "" },
+    respond: { src: "assets/p2-respond-2.mp4", poster: "" },
   },
   p4: {
     // AR 글라스는 glasses3d.js 에서 코드로 만든 3D 모델을 씁니다

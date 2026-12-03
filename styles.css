@@ -211,14 +211,18 @@ figcaption strong { display: block; font-weight: 600; }
 .panel-in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 /* 설명 글은 그림 아래에 띄워 둡니다(자리 54 = 간격 16 + 두 줄 38). 줄 수가 달라져도 옆 그림과 높이가 어긋나지 않게 */
 .deck figure { position: relative; margin-bottom: 54px; }
-.deck figcaption { position: absolute; left: 0; top: 100%; margin: 16px 0 0 14px; font-size: 12px; line-height: 18px; color: #222; width: calc(50cqw + 50% - 26px); } /* 폭: 그림 왼쪽 끝부터 칸 오른쪽 여백까지. 넓으면 한 줄, 좁아지면 줄바꿈 */
+.deck figcaption { position: absolute; left: 0; top: 100%; margin: 14px 0 0 14px; /* 그림과의 간격 14 (이전 16) */ font-size: 12px; line-height: 18px; color: #222; width: calc(50cqw + 50% - 26px); } /* 폭: 그림 왼쪽 끝부터 칸 오른쪽 여백까지. 넓으면 한 줄, 좁아지면 줄바꿈 */
 .deck figcaption strong { margin-bottom: 2px; font-weight: 500; }
 /* P1 영상 709×400, 모서리 12 */
 .deck .fig-wide { width: min(85.33%, calc((100svh - 366px) * 709 / 400)); }
-.deck .media-wide { aspect-ratio: 709 / 400; border-radius: 20px; } /* 시험: 12 → 8 (여백·간격 8 과 같은 값) */
+.deck .media-wide { aspect-ratio: 709 / 400; border-radius: 12px; } /* 모든 폭에서 12 (P5 판과 같음. 이전 20) */ /* 시험: 12 → 8 (여백·간격 8 과 같은 값) */
 /* P2 폰 323×700, 모서리 48 (폭에 비례) */
 #experiment figure { width: min(300px, 63.83cqw, calc((100svh - 336px) * 323 / 700)); }
 .deck .media-phone { width: 100%; aspect-ratio: 323 / 700; border-radius: 15.5% / 7.15%; } /* 아이폰 화면 모서리: 폭의 15.5% (참고 사진에서 실측: 화면 폭 581 에 반경 약 90). 폭 323 에서 50px, 폰이 줄면 같이 줄어듬 */
+/* P2 설명 글: 글상자를 폰 오른쪽 끝보다 28 더 넓게(옆 폰과의 간격 40 안쪽, 옆 글과는 26 남음) 잡아 한 줄에 들어가게 함. (이전: 폰보다 26 좁아 "변화"만 다음 줄로 넘어감)
+   폰이 아주 작아지면(폭 약 220 미만) 옆 글과 겹치지 않도록 다시 두 줄이 됨 */
+@media (min-width: 901px) { #experiment figcaption { width: calc(100% + 14px); } }
+@media (max-width: 599px), (min-width: 780px) and (max-width: 900px) { #experiment figcaption { white-space: nowrap; } }
 /* P3 손 그림 420×308, 이름은 가운데 */
 .deck .fig-hand { margin-bottom: 30px; width: min(420px, 90%, calc((100svh - 316px) * 420 / 308)); }
 .deck .fig-hand canvas {
@@ -230,13 +234,15 @@ figcaption strong { display: block; font-weight: 600; }
 }
 .deck .fig-hand figcaption { margin: 12px 0 0; width: 100%; text-align: center; }
 
-@media (min-width: 769px) {
+@media (min-width: 901px) {
   /* P1·P2: 회색 판 없이 그림을 격자에 바로 놓습니다 */
   #discovery .panel, #experiment .panel { background: none; border-radius: 0; overflow: visible; }
   #discovery .panel-in, #experiment .panel-in { align-items: flex-start; justify-content: flex-start; }
   #discovery figure, #experiment figure { margin-bottom: 0; }
   /* P1: 영상이 칸을 꽉 채우고(709), 영상의 위쪽은 오른쪽 본문 글이 끝나는 자리보다 20 아래에 둡니다 (1920 에서 위 312).
      --p1-gap = 본문 글 높이 + 20. 본문 줄 수가 창 폭에 따라 달라져서 deck.js 가 재어 넣습니다. 창이 낮으면 영상을 줄여 아래 여백 40 을 남깁니다 */
+  /* P1 간격: 영상 사이 12, 오른쪽 영상과 본문 글 사이 20 (본문 칸의 안쪽 여백 4 를 뺀 16 을 비움. 16/32 도 시험함. 이전: 사이 8, 글과 12). 영상의 위쪽 선은 그대로 */
+  #discovery .panels { gap: 12px; right: calc(var(--col) + 24px); }
   #discovery .fig-wide { width: min(100%, calc((100svh - 304px - var(--p1-gap, 102px)) * 709 / 400)); margin-top: var(--p1-gap, 102px); }
   /* P2: 폰 세 개(323×700, 사이 40)를 그림 영역 가운데에, 위에 붙여서 */
   /* 창이 낮아지면 폰도 줄어들어, 설명 글 아래에 항상 116 의 여백이 남습니다 (380 = 위 210 + 설명 글 54 + 아래 116) */
@@ -259,14 +265,13 @@ figcaption strong { display: block; font-weight: 600; }
 @keyframes cover-rise { to { translate: 0 -28svh; } }
 @keyframes cover-blur { to { filter: blur(56px); opacity: 0.55; scale: 1.2; } }
 @supports (animation-timeline: view()) {
-  @media (min-width: 769px) {
-    .intro { timeline-scope: --deck; }
-    .deck { view-timeline: --deck block; }
-    .cover > * {
-      animation: cover-rise linear both, cover-blur cubic-bezier(0.42, 0, 0.58, 1) both;
-      animation-timeline: --deck, --deck;
-      animation-range: entry 0% entry 100%;
-    }
+  /* 모든 폭에서 (이전에는 넓은 화면에서만) */
+  .intro { timeline-scope: --deck; }
+  .deck { view-timeline: --deck block; }
+  .cover > * {
+    animation: cover-rise linear both, cover-blur cubic-bezier(0.42, 0, 0.58, 1) both;
+    animation-timeline: --deck, --deck;
+    animation-range: entry 0% entry 100%;
   }
 }
 
@@ -276,7 +281,7 @@ figcaption strong { display: block; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 /* 모바일: 한 줄로 쌓기 */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   html { font-size: 10px; }
   :root { --mx: 2rem; }
   .head, .head-body-2, .cases, .value-cols { display: block; }
@@ -332,8 +337,8 @@ figcaption strong { display: block; font-weight: 600; }
 .stage[data-state="explore"] .hint, .stage .stage-head, .stage .product span { text-shadow: 0 0 0.4rem var(--bg), 0 0 0.4rem var(--bg), 0 0 0.8rem var(--bg), 0 0 0.8rem var(--bg); }
 
 /* 모바일: 표지~P3는 고정·전환 없이 위에서 아래로 쌓습니다 (deck.js 도 이 폭에서는 쉽니다) */
-@media (max-width: 768px) {
-  .cover { position: relative; }
+@media (max-width: 900px) {
+  /* 표지는 좁은 화면에서도 제자리에 고정되고 P1 이 덮으며 올라옴 (이전: position: relative 로 그냥 스크롤) */
   .deck { height: auto; }
   .deck-inner { position: static; height: auto; overflow: visible; }
   .slide, .slide + .slide { position: static; visibility: visible; padding: 8rem 2rem 6rem; }
@@ -370,8 +375,8 @@ figcaption strong { display: block; font-weight: 600; }
 .stage.holding, .stage.holding * { cursor: none; }
 /* Figma 에서 뺀 글자: Concept Simulation, 임시 매장·가상 공간 이름표 */
 .concept, .stage-tag { display: none; }
-@media (max-width: 768px) { .dbr { display: none; } }
-@media (min-width: 769px) {
+@media (max-width: 900px) { .dbr { display: none; } }
+/* (이전에는 769px 이상에만 적용해, 좁은 화면에서는 예전 디자인이 나왔음. 이제 모든 폭의 기본값이고, 좁은 화면은 맨 아래에서 다시 맞춤) */
   /* 단계 표시: 위 가운데 */
   .steps { left: 0; right: 0; top: 36px; justify-content: center; gap: 27px; font-size: 12px; line-height: 18px; }
   /* 안내 글: 매장 그림 맨 아래 띠의 세로 정중앙. 띠의 위·아래 선은 창 크기와 상관없이 화면 높이의 92.45% 와 97.55% 에 있음(실측) */
@@ -393,13 +398,13 @@ figcaption strong { display: block; font-weight: 600; }
   /* P5: 흰 바탕 위에 회색 판 두 장(여백 8, 사이 8), 판마다 가운데 정렬 글 묶음 */
   .value { display: block; padding: 0; }
   .value-cols { position: absolute; inset: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
-  .value-cols > div { padding-top: calc((100svh - 16px) * 0.3675); background: #f7f7f7; border-radius: 20px; text-align: center; color: #222; } /* 시험: 6 → 12 → 8 */
+  .value-cols > div { padding-top: calc((100svh - 16px) * 0.3675); background: #f7f7f7; border-radius: 12px; text-align: center; color: #222; } /* 시험: 6 → 12 → 8 */
   /* 판의 바탕: 왼쪽은 오브젝트 A 의 초원, 오른쪽은 오브젝트 B 의 협곡을 크게 흐려서 깔고, 글자가 읽히도록 흰 막을 얇게 덮음 */
   .value-cols > div { position: relative; overflow: hidden; isolation: isolate; }
   .value-cols > div::before { content: ""; position: absolute; inset: -120px; z-index: -2; background: center / cover no-repeat; filter: blur(80px) saturate(1.1) brightness(1.12); }
   .value-cols > div:nth-child(1)::before { background-image: url("assets/meadow/wind.jpg"); }
   .value-cols > div:nth-child(2)::before { background-image: url("assets/canyon/canyon.jpg"); }
-  .value-cols > div::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.76); }
+  .value-cols > div::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.84); }
   .value-cols .eyebrow { margin: 0 0 12px; font-size: 14px; font-weight: 500; line-height: 20px; color: #222; }
   .value-cols h2 { font-size: 26px; font-weight: 500; line-height: 36px; letter-spacing: -0.3px; }
   .value-cols .body { margin: 32px auto 0; max-width: 454px; font-size: 14px; line-height: 20px; color: #3a3a3a; } /* 색 배경 위라 다른 화면의 본문(#525252)보다 조금 진하게 */
@@ -415,4 +420,71 @@ figcaption strong { display: block; font-weight: 600; }
   .contact-label { font-size: 20px; line-height: 28px; letter-spacing: -0.4px; color: #1f1f1f; }
   .contact-value { margin-top: 2px; font-size: 14px; line-height: 20px; letter-spacing: -0.2px; color: #8a8a8a; }
   .contact-name { position: absolute; right: 20px; bottom: 52px; margin: 0; font-size: 26px; line-height: 36px; letter-spacing: 0; color: #222; }
+
+/* ───── 좁은 화면(휴대폰·세로 태블릿): 위의 새 디자인을 그대로 쓰되, 한 줄로 쌓고 글자를 조금 줄임 ───── */
+@media (max-width: 900px) {
+  /* 표지 */
+  .cover-note { left: 20px; top: 24px; font-size: 18px; line-height: 26px; }
+  .cover-name { left: auto; top: auto; right: 20px; bottom: 24px; font-size: 18px; line-height: 26px; }
+  .cover-title { font-size: 40px; line-height: 44px; }
+  .cover-title span + span { padding-left: 29px; }
+
+  /* P1~P3: 넓은 화면처럼 회색 판 없이, 글 → 그림 순서로 쌓음 */
+  .slide, .slide + .slide { padding: 72px 20px 24px; }
+  .deck .eyebrow { margin-bottom: 12px; }
+  .deck h2 { font-size: 24px; line-height: 34px; }
+  .slide-body { margin-top: 24px; max-width: 560px; font-size: 14px; line-height: 22px; }
+  .slide-body h3 { font-size: 14px; line-height: 22px; }
+  .panels, .panels.cols-2, .panels.cols-3 { margin-top: 40px; gap: 0; }
+  .panel { background: none; border-radius: 0; overflow: visible; }
+  .panel-in { padding: 0 0 40px; }
+  .deck .fig-wide { width: 100%; }
+  .deck figcaption { margin: 12px 0 0 4px; }
+  #experiment figure { width: min(240px, 70%); }
+  #experiment .panel-in { display: flex; justify-content: center; }
+  #experiment figcaption { margin-left: 0; text-align: center; }
+  .deck .fig-hand { width: min(340px, 90%); }
+  .deck .fig-hand figcaption { margin: 8px 0 0; }
+
+  /* P4 */
+  .steps { top: 24px; gap: 14px; font-size: 11px; line-height: 16px; }
+  .hint { top: auto !important; bottom: 28px; transform: none; padding: 0 20px; font-size: 12px; line-height: 18px; } /* p4.js 가 넣는 top(넓은 화면의 바닥 띠 자리)은 쓰지 않고 화면 아래에 고정 */
+  .stage .product span { bottom: 4px; }
+  .stage .product span b { font-size: 11px; line-height: 16px; }
+  .stage .product span em { margin-top: 2px; font-size: 18px; line-height: 24px; }
+  .stage .product span small { margin-top: 2px; font-size: 10px; line-height: 14px; word-spacing: 3px; }
+  .stage-head, .head.stage-head { top: 15svh; padding: 0 24px; }
+  .stage-head h2 { font-size: 24px; line-height: 34px; }
+  .stage-head .head-body { padding-top: 20px; margin: 0 auto; max-width: 340px; }
+  .stage-head .head-body p { font-size: 13px; line-height: 20px; }
+
+  /* P5: 판 두 장을 위아래로, 글 묶음은 판의 가운데 */
+  .value-cols { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .value-cols > div { display: flex; flex-direction: column; justify-content: center; padding: 0 24px; }
+  .value-cols > div + div { margin-top: 0; }
+  .value-cols h2 { font-size: 22px; line-height: 32px; }
+  .value-cols .body { margin: 20px auto 0; max-width: 320px; font-size: 13px; line-height: 20px; }
+
+  /* 푸터: 세로로 쌓음 */
+  .contact { height: auto; padding: 48px 20px 32px; }
+  /* 글자 크기는 세 단계만: 제목·이름 18(표지 귀퉁이 글과 같음) / 항목 이름 16 / 값 13. (이전: 제목 26, 항목 20, 값 14, 이름 18 로 넓은 화면 값과 섞여 있었음) */
+  .contact-title { position: static; margin-bottom: 32px; font-size: 18px; line-height: 26px; }
+  .contact-label { font-size: 16px; line-height: 24px; letter-spacing: -0.2px; }
+  .contact-value { margin-top: 2px; font-size: 13px; line-height: 20px; letter-spacing: 0; }
+  .contact-grid > *, .contact-grid > :nth-child(n) { position: static; display: block; margin-bottom: 24px; }
+  .contact-name { position: static; margin-top: 48px; font-size: 18px; line-height: 26px; text-align: right; }
+}
+/* 창 높이가 낮은 좁은 화면(가로로 눕힌 휴대폰): P4 본문은 숨기고 제목만 */
+@media (max-width: 900px) and (max-height: 520px) { .stage-head .head-body { display: none; } .value-cols .body { display: none; } }
+/* 태블릿 세로(600~900): 폰 영상 세 개와 손 그림 세 개는 한 줄에 나란히 */
+@media (min-width: 600px) and (max-width: 900px) {
+  .panels.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  #experiment figure { width: 100%; }
+  .deck .fig-hand { width: 100%; }
+}
+
+/* 좁은 화면의 P1~P3 등장: 화면에 들어올 때 12px 아래에서 떠오르며 나타남 (deck.js 가 .m-rise 를 붙이고, 보이면 .in) */
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .deck .m-rise { opacity: 0; translate: 0 12px; transition: opacity 1s cubic-bezier(0.5, 0, 0.5, 1) var(--rise-delay, 0ms), translate 1s cubic-bezier(0, 0, 0.2, 1) var(--rise-delay, 0ms); }
+  .deck .m-rise.in { opacity: 1; translate: 0 0; }
 }

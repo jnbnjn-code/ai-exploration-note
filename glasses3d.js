@@ -226,6 +226,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 const lensLocal = new THREE.Vector3(...wrap([-3.4, -0.1, 0])); // 뒤에서 봤을 때 화면 오른쪽에 오는 렌즈의 가운데
 const target = new THREE.Vector3(), look = new THREE.Vector3();
+const tmp = new THREE.Vector3(); let corners = null; // 좁은 화면에서 안경을 가운데에 두기 위한 상자 구석
 const START = { pan: 3.8, roll: 0.065, lift: 0 }; // 시작 장면 보정: 가로 이동(장면 단위), 기울기(rad), 세로 이동
 
 // q: 진입 연출의 진행(0~1).  0 비스듬한 앞모습 → 다가오며 뒤로 돌아섬 → 다리 사이로 들어가 착용하듯 렌즈 너머를 봄 → 1
@@ -249,7 +250,31 @@ function render(q) {
     : lerp(mid, THICK / 2 + 0.35, Math.pow(span(q, 0.5, 0.96), 1.6)); // (알의 뒷면보다 안쪽으로는 들어가지 않음 — 넘어가면 앞쪽 알의 면이 화면을 가림)
   // 시작 장면 보정(turn 이 1 → 0 으로 줄며 사라짐): 비스듬히 놓인 안경은 다리가 오른쪽으로 뻗어 화면 오른쪽으로 치우치고 오른쪽이 처져 보입니다.
   // 카메라를 옆으로 옮겨 안경을 화면 가운데로, 카메라를 살짝 기울여 그림을 시계 반대 방향으로 돌려 수평으로 보이게 합니다
-  const O = START, pan = O.pan * k * turn, roll = O.roll * turn, lift = O.lift * k * turn;
+  // 좁은 화면(가로세로 비 1.25 미만): 화면에 담기는 가로 폭이 좌우 여유 없이 안경 폭에 맞춰져 있어, 정해 둔 보정값만으로는 도는 동안 다리가 화면 밖으로 나감.
+  // 그래서 안경 전체(상자 여덟 구석)의 가로 가운데를 매 프레임 구해 그쪽으로 카메라를 옮김. 렌즈로 들어가기 시작하면(q 0.4~0.62) 서서히 풀어 원래 길로 돌아감
+  const O = START, narrow = clamp((1.25 - camera.aspect) / 0.3) * (1 - ease(span(q, 0.4, 0.62)));
+  let pan = O.pan * turn;
+  if (narrow > 0) {
+    if (!corners) {
+      // 안경 형상의 점을 듬성듬성 뽑아 둠 (안경 기준 좌표). 상자 구석으로 하면 빈 구석까지 세어 가운데가 어긋남
+      corners = []; glasses.updateMatrixWorld(true);
+      const inv = glasses.matrixWorld.clone().invert();
+      glasses.traverse((o) => {
+        const p = o.isMesh && o.geometry && o.geometry.attributes.position;
+        if (!p || p.itemSize !== 3 || o.geometry.isLineSegmentsGeometry) return;
+        const step = Math.max(1, Math.floor(p.count / 150));
+        for (let i = 0; i < p.count; i += step) corners.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+      });
+    }
+    let c = pan;
+    for (let n = 0; n < 3; n++) { // 가까운 점은 크게 보이므로 거리로 나눠 화면에서의 좌우 끝을 구하고, 그 가운데로 카메라를 옮기기를 몇 번 반복
+      let lo = Infinity, hi = -Infinity;
+      for (const pt of corners) { tmp.copy(pt).applyMatrix4(glasses.matrixWorld); const sx = (tmp.x - target.x - c) / Math.max(1, target.z + d - tmp.z); if (sx < lo) lo = sx; if (sx > hi) hi = sx; }
+      c += ((lo + hi) / 2) * d;
+    }
+    pan = lerp(pan, c, narrow);
+  }
+  const roll = O.roll * turn, lift = O.lift * k * turn;
   camera.up.set(Math.sin(roll), Math.cos(roll), 0);
   camera.position.set(target.x + pan, target.y + lift + d * 0.1 * turn, target.z + d);
   look.set(target.x + pan, target.y + lift, target.z);

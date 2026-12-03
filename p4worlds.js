@@ -4,7 +4,7 @@
 // 둘 다 매장의 '안쪽만' 어두운 무대로 바뀐 자리에서 보임. 무대의 벽·천장·바닥과 경계가 조각으로 풀리는 방식은 이전 World A 의 것을 그대로 씀(store3d.js 가 넘겨줌).
 // 입력은 손이 든 제품: 화면에서의 자리(-1~1)와 그 빠르기 — PoC 에서 마우스가 하던 일을 그대로 대신함.
 import * as THREE from "three";
-import { createHorse } from "./horse.js";
+import { createHorse } from "./horse.js?v=1203h3";
 import { createSilk } from "./silk.js?v=1202w1";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -347,12 +347,12 @@ export function createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo, wal
   let last = 0;
 
   // id: "A" | "B", g: 가상 공간이 자라난 정도(0~1), hold: 제품을 들고 있는 정도(0~1), prod: 제품의 자리(공간), front: 무대가 나와 있는 깊이
-  function update(id, g, hold, prod, camera, W, H, dpr) {
+  function update(id, g, hold, prod, camera, W, H, dpr, energyK = 1) { // energyK: 말의 세기에 쓰는 손 빠르기의 배율 (store3d.js 가 정함)
     const now = performance.now() / 1000, dt = last ? Math.min(0.05, Math.max(0.001, now - last)) : 1 / 60; last = now;
     v3.copy(prod).project(camera);
     const ax = v3.x * camera.aspect;                              // 좌우도 화면 높이 기준으로 재어, 창이 넓든 좁든 같은 손놀림이 같은 빠르기
     if (!nd.has) { nd.x = ax; nd.y = v3.y; nd.has = true; }
-    const sp = Math.hypot(ax - nd.x, v3.y - nd.y) / dt; nd.x = ax; nd.y = v3.y;
+    const sp = (Math.hypot(ax - nd.x, v3.y - nd.y) / dt) * (id === "A" ? energyK : 1); nd.x = ax; nd.y = v3.y;
     nd.sv += (sp - nd.sv) * (1 - Math.exp(-10 * dt));
     const front = A_UNI.uFront.value, t = now;
     horseRoot.visible = id === "A"; silk.group.visible = beam.visible = id === "B";
@@ -363,22 +363,82 @@ export function createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo, wal
       // 15-A 와 같은 규칙: 빠르기 → 질주의 세기(빨리 오르고 천천히 잦아듦), 제품이 있는 쪽 → 달리는 방향, 높낮이 → 흐름의 위아래
       const want = (1 - Math.exp(-nd.sv / 0.9)) * hold;
       horse.E += (want - horse.E) * (1 - Math.exp(-(want > horse.E ? 3.4 : 0.55) * dt));
-      if (Math.abs(nd.x) > 0.12) horse.dir = Math.sign(nd.x);
+      // ── 말이 손의 흐름을 따라 달림 (2026-12-03 오후. 이전 방식: ~/ow-tmp/p4worlds.pre-flow.js (손 옆 띠를 오감))
+      //    이전 방식의 문제: 띠 끝에 닿을 때마다 손과 상관없이 돌아서서 손과 반대로 달리는 때가 많았고,
+      //    좌우 끝(±5.8m)이 매장 벽(말이 달리는 깊이에서 ±3.5m) 밖이라 말이 벽 뒤로 사라졌다가 나오기도 했음
+      //  지금:
+      //    ① 손이 움직이는 동안: 말은 손과 같은 방향으로 달림. 손이 말 쪽으로 오면 앞장서고, 멀어지면 뒤따르다가
+      //       손이 0.6초 넘게 계속 멀어지면 손 뒤(조금 먼 쪽)로 앞질러 나감. 자리보다 앞서 있으면 돌아서지 않고 늦추기만 함 → 손과 반대로 달리지 않음
+      //    ② 앞장서 가다 벽에 몰리면: 그 자리에서 늦춰 멈추고 기다렸다가, 손이 돌아오면 뒤따라 달림
+      //    ③ 손이 멈추면: 말이 있는 쪽의 빈 자리를 끝에서 끝까지 넓게 오감(손을 세게 움직였을수록 빠르고 넓게).
+      //       손을 천천히 옮기는 중이면 그 방향으로. 그쪽이 좁고 손이 1.5초 넘게 가만히 있으면 손 뒤(조금 먼 쪽)를 빠르게 지나 반대편으로
+      //    ④ 손 앞을 지날 때는 2.4m 물러나 작고 조금 높게 지나감(말은 대부분 손보다 위에 그려져, 제품 윗부분과 다리만 겹침)
+      //  좌우 자리(horse.X)는 '기본 깊이에서의 화면 자리'로 셈. 깊이가 바뀌어도 화면에서 손과의 간격이 그대로 유지되게 하고, 실제 자리는 깊이에 맞춰 늘림
+      const camZ = camera.position.z, tanV = Math.tan((camera.fov * Math.PI) / 360);
+      const Z0 = 1.0;                                                               // 기본 깊이: 길의 가운데(-7.7)보다 1m 앞 — 벽 사이가 넓어 화면에서 더 넓게 달림
+      const D0 = camZ - (PATH.cz + Z0);
+      const handX = clamp(nd.x * tanV * D0, -8, 8) * hold;                         // 손(제품)의 화면 자리 → 기본 깊이에서의 좌우 자리(m)
+      if (horse.R === undefined) { horse.R = 0; horse.Z = Z0; horse.vx = 0; horse.hv = 0; horse.hx = handX; horse.b = horse.fx >= 0 ? 0 : Math.PI; horse.tilt = 0; horse.mov = false; horse.side = 1; horse.goal = 1; horse.cross = false; horse.still = 0; horse.runT = 0; horse.runDir = 1; }
+      // 손의 좌우 빠르기(m/s). 0.8초쯤으로 고르게 해 '흐름'만 남김 → 제자리에서 빠르게 흔들면 좌우가 상쇄되어 방향은 그대로, 세기(E)만 올라 더 힘차게 달림
+      horse.hv = damp(horse.hv, (handX - horse.hx) / dt, 1.2, dt); horse.hx = handX;
+      const hv = horse.hv, ahv = Math.abs(hv);
+      horse.still = ahv < 0.25 ? horse.still + dt : 0;                             // 손이 가만히 있은 시간
+      horse.mov = horse.mov ? ahv > 0.3 : ahv > 0.5;                                // 손이 움직이는 중인지 (켜고 끄는 문턱을 달리 해 깜빡이지 않게)
+      if (ahv > 0.3 && Math.sign(hv) === horse.runDir) horse.runT += dt; else { horse.runDir = Math.sign(hv) || 1; horse.runT = 0; } // 손이 한 방향으로 계속 움직인 시간
+      const zh = PATH.cz + horse.Z, Dh = camZ - zh;
+      const Xlim = Math.max(0.6, Math.min(wallX(zh) - 1.0, tanV * camera.aspect * Dh - 1.0) * (D0 / Dh)); // 벽(또는 화면 끝)에서 몸 반 길이만큼 안쪽 — 기본 깊이의 화면 자리로
+      const NEAR = 1.2;                                                             // 제품 가운데에서 이만큼 떨어져 있으면 말이 손·제품에 거의 가리지 않음(캡처로 잼: 말은 대부분 손보다 위에 그려져 제품 윗부분과 다리만 겹침)
+      const Lb = handX - NEAR, Rb = handX + NEAR;
+      const room = (sd) => (sd > 0 ? Xlim - Rb : Lb + Xlim);                        // 그쪽에 남은 빈 자리(m)
+      const over = smooth(-0.6, 0, horse.R - Lb) * smooth(-0.6, 0, Rb - horse.R) * hold; // 지금 손·제품과 겹치는 정도
+      horse.over = over; // 확인용
+      // 말이 있는 쪽: 반대편으로 넘어가는 중이 아니면 실제 자리로. 넘어가는 중이면 새 쪽 경계를 넘거나 그쪽 자리가 사라질 때까지 유지
+      if (horse.cross) { if ((horse.side > 0 ? horse.R > Rb : horse.R < Lb) || room(horse.side) < 0.2) horse.cross = false; }
+      if (!horse.cross && over < 0.3) horse.side = horse.R > handX ? 1 : -1;
+      const crossTo = (sd) => { horse.side = sd; horse.cross = true; };
+      const vmax = 1.4 + 4.6 * horse.E;
+      let vdes;
+      if (horse.mov) {
+        // 손이 말에게서 멀어지는 쪽으로 0.6초 넘게 계속 가면: 말이 손 뒤(조금 먼 쪽)로 손을 앞질러 같은 방향으로 달려 나감 → 화면 전체를 넓게 씀
+        if (Math.sign(hv) !== horse.side && !horse.cross && horse.runT > 0.6 && room(Math.sign(hv)) > 0.8) crossTo(Math.sign(hv));
+        const want = Math.sign(hv), leadIt = want === horse.side;
+        const gap = Math.min(Math.max(room(horse.side), 0), leadIt ? 0.4 + 0.25 * ahv : 0.3 + 0.1 * ahv);
+        const target = clamp(horse.side > 0 ? Rb + gap : Lb - gap, -Xlim, Xlim);
+        // ② 앞장서 가다 벽에 몰리면 그 자리에서 늦춰 멈추고 기다림 → 손이 돌아오면 뒤따라 달림 (가로질러 되돌아가면 손과 반대로 달리는 것처럼 보임)
+        const push = leadIt ? smooth(0, 0.6, room(horse.side)) : 1;
+        vdes = hv * push + 1.4 * (target - horse.R) + Math.sign(target - horse.R) * 2.5 * over; // 겹친 자리에 있으면 서둘러 빠져나옴
+        if (horse.cross) vdes = Math.sign(target - horse.R) * Math.max(Math.abs(vdes), ahv + 2.4 + 2.5 * horse.E); // 앞지를 때는 손보다 훨씬 빠르게
+        else if (Math.sign(vdes) !== want) vdes = hv * 0.25;                       // ① 손과 반대로는 달리지 않음
+      } else {
+        // ③ 손이 멈춘 동안
+        if (!horse.cross && horse.still > 1.5 && room(horse.side) < 0.6 && room(-horse.side) > 1.4) crossTo(-horse.side); // 손이 1.5초 넘게 가만히 있을 때만 넘어감
+        const inner = clamp(horse.side > 0 ? Rb + 0.3 : Lb - 0.3, -Xlim, Xlim), outer = horse.side > 0 ? Math.max(inner, Xlim) : Math.min(inner, -Xlim);
+        const span = Math.min(Math.abs(outer - inner), 1.4 + 3 * horse.E);
+        const a = inner, b2 = inner + horse.side * span, lo = Math.min(a, b2), hi = Math.max(a, b2);
+        if (horse.R >= hi - 0.25) horse.goal = -1; else if (horse.R <= lo + 0.25) horse.goal = 1;
+        else if (ahv > 0.5) horse.goal = Math.sign(hv);                             // 손을 천천히 옮기는 중이면 그 방향으로 (손과 반대로 가지 않게)
+        const cap = 0.8 + 2.0 * horse.E + 2.5 * over;                               // 손 앞을 지날 때는 빨리
+        vdes = clamp(1.5 * ((horse.goal > 0 ? hi : lo) - horse.R), -cap, cap);
+      }
+      horse.vx = damp(horse.vx, clamp(vdes, -vmax, vmax), Math.abs(vdes) > Math.abs(horse.vx) ? 2.4 : 1.6, dt); // 빠르기는 서서히 바뀜
+      horse.R = clamp(horse.R + horse.vx * dt, -Xlim - 0.3, Xlim + 0.3);
+      // 깊이: 기본 깊이 + 천천히 앞뒤로 넘실거림 + 손 앞을 지날 때 물러남
+      const zT = Z0 - 2.4 * over + 0.6 * Math.sin(t * 0.17);
+      const pz0 = horse.Z; horse.Z = damp(horse.Z, zT, 2.4, dt); const vz = (horse.Z - pz0) / dt;
+      horse.X = horse.R * ((camZ - (PATH.cz + horse.Z)) / D0);                     // 실제 좌우 자리
+      horse.v = Math.hypot(horse.vx, vz);
+      if (Math.abs(horse.vx) > 0.5) horse.dir = Math.sign(horse.vx);                 // 잠깐 늦추거나 머뭇거릴 때는 돌아서지 않음
       horse.dirS = damp(horse.dirS, horse.dir, 2.2, dt);
-      const cyc = 0.06 + 2.5 * Math.pow(horse.E, 1.1);
+      // 발놀림: 실제로 달리는 빠르기에 맞춤(제자리 헛걸음이 되지 않게). 손을 세게 흔드는 동안은 조금 더 힘차게
+      const cyc = Math.max(0.06 + 1.0 * Math.pow(horse.E, 1.1), horse.v / STRIDE);
       horse.phase = (horse.phase + cyc * dt) % 1;
-      horse.v = cyc * STRIDE * horse.dirS;
-      // 길의 좌우 폭은 화면에 보이는 폭에 맞춤(좁은 창에서 말이 화면 밖으로 나가 버리지 않게)
-      const RX = clamp(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * (camera.position.z - PATH.cz) * 0.62, 0.9, PATH.rx) * 0.45;
-      // 길의 가운데가 손(제품)의 화면 자리를 천천히 따라감 → 말과 초원 창이 손이 있는 쪽에 머뭄 (이전: 길이 화면 가운데에 고정돼 손이 어디에 있든 말은 같은 자리를 돌았음)
-      horse.cx = damp(horse.cx || 0, clamp(nd.x * Math.tan((camera.fov * Math.PI) / 360) * (camera.position.z - PATH.cz), -3, 3) * hold, 1.6, dt);
-      let tx = -RX * Math.sin(horse.th), tz = PATH.rz * Math.cos(horse.th); const tl = Math.hypot(tx, tz) || 1;
-      horse.th -= (horse.v / tl) * dt;
-      const px = horse.x, pz = horse.z; horse.x = PATH.cx + horse.cx + RX * Math.cos(horse.th); horse.z = PATH.cz + PATH.rz * Math.sin(horse.th);
-      const sgn = horse.dir >= 0 ? -1 : 1; tx = (tx / tl) * sgn; tz = (tz / tl) * sgn;
-      const k = 1 - Math.exp(-5 * dt); let fx = horse.fx + (tx - horse.fx) * k, fz = horse.fz + (tz - horse.fz) * k;
-      if (Math.hypot(fx, fz) < 0.2) { fx += -horse.fz * 0.3; fz += horse.fx * 0.3; }
-      const fl = Math.hypot(fx, fz) || 1; horse.fx = fx / fl; horse.fz = fz / fl;
+      const px = horse.x, pz = horse.z;
+      horse.x = PATH.cx + horse.X; horse.z = PATH.cz + horse.Z;
+      // 몸의 방향 = 좌우(오른쪽 0 / 왼쪽 π, 돌아설 때는 늘 보는 사람 쪽을 거쳐 반 바퀴) + 깊이로 달리는 만큼의 기울기
+      horse.b = damp(horse.b, horse.dir >= 0 ? 0 : Math.PI, 3.2, dt);
+      horse.tilt = damp(horse.tilt, clamp(Math.atan2(vz, Math.max(Math.abs(horse.vx), 0.8)), -0.9, 0.9), 3, dt);
+      horse.ang = horse.b + horse.tilt * Math.cos(horse.b);
+      horse.fx = Math.cos(horse.ang); horse.fz = Math.sin(horse.ang);
       horse.steer = damp(horse.steer, clamp(nd.y * 1.6, -1, 1) * hold, 2.5, dt);
       const Dt = DMAX * smooth(0.36, 0.9, horse.E); horse.D = damp(horse.D, Dt, Dt > horse.D ? 2.4 : 0.9, dt);
       {

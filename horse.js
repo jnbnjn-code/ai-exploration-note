@@ -82,6 +82,9 @@ export async function createHorse(THREE, { url = 'assets/horse/Horse.glb', count
     sf[i] = (1 - u - v) * field[tri[i * 3]] + u * field[tri[i * 3 + 1]] + v * field[tri[i * 3 + 2]]; sf[i] = 0.55 * sf[i] + 0.45 * r(); seed[i] = r();
   }
   const st = new Uint8Array(N), was = new Uint8Array(N), wait = new Float32Array(N), age = new Float32Array(N), life = new Float32Array(N);
+  // (2026-12-03 추가) 몸에 붙어 있던 점이 떨어져 나오기까지의 기다림을 점마다 다르게 둠. 0 이면 세기가 갑자기 오를 때 수천 개가 같은 순간에 떨어져 나와 몸 모양 한 덩어리로 흘러감
+  const WAIT0 = 2.5;
+  for (let i = 0; i < N; i++) wait[i] = Math.random() * WAIT0;
   const pp = new Float32Array(N * 3), pu = new Float32Array(N * 3), ph = new Float32Array(N * 3).fill(NaN), pa = new Float32Array(N);
   const pg = new THREE.BufferGeometry();
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage));
@@ -186,15 +189,19 @@ export async function createHorse(THREE, { url = 'assets/horse/Horse.glb', count
         if (m === 1 && !zone) st[i] = 2;
         else if (m === 2 && zone) { st[i] = 1; age[i] = 0; life[i] = 0.8 + 2.4 * seed[i]; pu[q] = s.vx; pu[q + 1] = 0; pu[q + 2] = s.vz; }
         if (st[i] === 2) {
+          // (2026-12-03 추가) 돌아오는 점은 먼저 말이 이번 프레임에 움직인 만큼 같이 옮긴 뒤 제자리와의 차이를 줄임. 제자리만 늦게 따라가면 달리는 동안 끝까지 못 따라잡음
+          if (known) { pp[q] += svx * dt; pp[q + 1] += svy * dt; pp[q + 2] += svz * dt; }
           let dx = hx - pp[q], dy = hy - pp[q + 1], dz = hz - pp[q + 2], d = Math.hypot(dx, dy, dz);
-          if (d < 0.012 * U) { st[i] = 0; wait[i] = 0; continue; }
+          if (d < 0.012 * U) { st[i] = 0; wait[i] = Math.random() * WAIT0; continue; }
           if (d > 1.1 * U) { const f = 1.1 * U / d; pp[q] = hx - dx * f; pp[q + 1] = hy - dy * f; pp[q + 2] = hz - dz * f; dx *= f; dy *= f; dz *= f; }
           pp[q] += dx * kr; pp[q + 1] += dy * kr; pp[q + 2] += dz * kr;
           pa[i] = Math.min(pa[i] + dt * 2.2, 0.5); flying++; continue;
         }
         // 흐르는 중: 말과 함께 나아가면서, 말 기준으로는 뒤로 흐르고 둘레의 소용돌이를 따라 돎. 제품의 높이가 흐름을 위아래로 휨
         const rx = pp[q] - s.x, rz = pp[q + 2] - s.z, ra = (rx * fx + rz * fz) / U, ry = (pp[q + 1] - s.y) / U;
-        let ua = -us * (0.85 + 0.3 * seed[i]), uy = steer * 0.5 * (0.25 + us) + 0.06 * Math.sin(t * 2 + seed[i] * 40 + ra * 6);
+        // (2026-12-03 수정) 뒤로 흐르는 빠르기를 점마다 더 다르게: 0.85~1.15배 → 0.4~1.6배 (평균은 그대로 1).
+        // 거의 같은 빠르기로 흘러서, 몸에서 떨어져 나온 점들이 몸 모양을 유지한 채 반 몸길이쯤 뒤에 떠 있어 말이 두 마리로 겹쳐 보였음 (숨겨 보는 시험으로 확인)
+        let ua = -us * (0.4 + 1.2 * seed[i]), uy = steer * 0.5 * (0.25 + us) + 0.06 * Math.sin(t * 2 + seed[i] * 40 + ra * 6);
         for (const o of vc) { const ax = ra - o[0], ay = ry - o[1], k = o[2] / (ax * ax + ay * ay + 0.012); ua -= ay * k; uy += ax * k; }
         const tx = s.vx + fx * ua * U, tz = s.vz + fz * ua * U;
         pu[q] += (tx - pu[q]) * kd; pu[q + 1] += (uy * U - pu[q + 1]) * kd; pu[q + 2] += (tz - pu[q + 2]) * kd;

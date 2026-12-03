@@ -8,7 +8,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { INK, PAPER, LINE_W, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203T2";
 import { createCat, createPaw } from "./cat.js?v=1203s"; // ?v=: 브라우저가 예전 파일을 붙들고 있지 않게 (고칠 때마다 index.html 과 함께 같은 값으로 올림)
-import { createWorlds } from "./p4worlds.js?v=1202w1";
+import { createWorlds } from "./p4worlds.js?v=1203g2";
 
 const store = document.getElementById("store");
 const canvas = document.createElement("canvas");
@@ -58,7 +58,8 @@ const boardSketch = makeSketch(LINE_W, 0.3, 0, SOFT, 0.02, false, true);
 const paper = new THREE.MeshBasicMaterial({ color: PAPER, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 
 // 선의 단계(0·1·2): 0 벽·천장 / 1 매달린 진열과 용기, 두 오브제와 그 판 — 0 과 1 은 같은 선(INK) / 2 바닥 격자·천장의 선·매다는 줄(옅은 THIN)
-const mats = [INK, INK, THIN].map((color) => new LineMaterial({ color, linewidth: LINE_W, transparent: true, opacity: 1, depthWrite: false })); // transparent 는 그리는 순서(면을 칠한 뒤)를 위해 남김. 농도는 1
+const WALL_INK = new THREE.Color(PAPER).lerp(new THREE.Color(INK), 0.55); // 벽·천장의 선만 연하게(약 #a3a3a3): 화면 가운데의 제목·본문 글과 겹쳐 글이 덜 읽혔음. 진열·제품·판·손은 INK 그대로
+const mats = [WALL_INK, INK, THIN].map((color) => new LineMaterial({ color, linewidth: LINE_W, transparent: true, opacity: 1, depthWrite: false })); // transparent 는 그리는 순서(면을 칠한 뒤)를 위해 남김. 농도는 1
 // 두 오브제의 띠·둘레 선(3): 보는 쪽 반만 그림. 오브제는 면을 1.5cm 뒤로 물려 칠하므로(held), 원을 다 그리면 옆선과 만나는 자리에서 뒤쪽 반의 시작 부분이 면에 가려지지 않고 삐져나와 갈고리처럼 보임
 {
   const m = new LineMaterial({ color: INK, linewidth: LINE_W, transparent: true, opacity: 1, depthWrite: false });
@@ -1265,7 +1266,7 @@ function grow(id, g, prod, hold = 0) {
   SHARED.uProd.value.copy(prod);
   A_UNI.uFront.value = lerp(-17.5, -3.4, ease(clamp(g / 0.55))); // 매장의 안쪽 끝에서부터 보는 사람 쪽으로 다가옴. 들어 올린 직후에 이미 말이 달리는 자리·천이 드리운 자리까지 나와 있도록 일찍 다 나옴
   const dpr = renderer.getPixelRatio(), w = Math.round(W * dpr), h = Math.round(H * dpr); // 반짝임의 글자가 또렷하도록 화면 화소 그대로 그림
-  worlds.update(id, g, hold, prod, camera, W, H, dpr);
+  worlds.update(id, g, hold, prod, camera, W, H, dpr, energyK);
   if (aRT.width !== w || aRT.height !== h) aRT.setSize(w, h);
   renderer.setRenderTarget(aRT);
   renderer.render(worlds.scene, camera);
@@ -1274,17 +1275,68 @@ function grow(id, g, prod, hold = 0) {
 
 // ── 화면 크기와 카메라
 let W = 0, H = 0, endZ = NEAR;
+// 넓은 화면(가로:세로 1.6)에서 도착했을 때의 거리. 좁은 화면의 팔 각도를 이 거리에서 본 각도에 맞춤 (matchArmAngle)
+const REF_ASPECT = 1.6, REF_END = Math.max(NEAR, 0.44 / (Math.tan((FOV_NEAR * Math.PI) / 360) * REF_ASPECT));
+const refCam = new THREE.PerspectiveCamera(FOV_NEAR, REF_ASPECT, 0.01, 100), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _ax = new THREE.Vector3(), _b2 = new THREE.Vector3(), ARMR = new THREE.Vector3();
+// 손목 T1(cm, '왼쪽 제품' 기준 공간)에서 뻗는 팔 방향 arm 을, 화면에서 보이는 각도가 넓은 화면의 카메라에서 본 각도와 같아지도록 돌림.
+// (카메라는 좌우 가운데에 있어 좌우를 뒤집은 공간에서도 그대로 투영해도 됨)
+function screenAngle(cam, aspect, base, dir) {
+  _a.copy(base).multiplyScalar(0.01).project(cam); _b.copy(base).addScaledVector(dir, 20).multiplyScalar(0.01).project(cam);
+  return Math.atan2(_b.y - _a.y, (_b.x - _a.x) * aspect);
+}
+const ARM_END_R = 0.09; // 팔 끝 둘레의 반지름(m, 넉넉히)
+function clampWrist(arm, back, mw) { const a = back.angleTo(arm); if (a > mw) arm.lerp(back, 1 - mw / a).normalize(); }
+function matchArmAngle(base, arm, armRef) {
+  const before = _b2.copy(arm);
+  refCam.fov = camera.fov; refCam.updateProjectionMatrix();
+  refCam.position.set(camera.position.x, camera.position.y, camera.position.z - endZ + REF_END);
+  refCam.quaternion.copy(camera.quaternion); refCam.updateMatrixWorld();
+  const want = screenAngle(refCam, REF_ASPECT, base, armRef);
+  for (let k = 0; k < 3; k++) { // 돌리는 축이 화면의 손목 자리를 지나므로 한 번에 거의 맞음. 두어 번 더 다듬음
+    const d = Math.atan2(Math.sin(want - screenAngle(camera, camera.aspect, base, arm)), Math.cos(want - screenAngle(camera, camera.aspect, base, arm)));
+    if (Math.abs(d) < 0.002) break;
+    _ax.copy(base).multiplyScalar(0.01).sub(camera.position).normalize(); // 눈 → 손목
+    arm.applyAxisAngle(_ax, -d).normalize();
+  }
+  // 팔 끝이 화면 안에 들어오면(카메라가 멀어서 보는 사람 쪽으로 뻗은 팔이 카메라 앞에서 끝남) 잘린 끝면이 보임 →
+  // 눈→손목 선과 팔이 이루는 면 안에서 팔을 화면과 나란한 쪽으로 눕혀, 화면에서 보이는 각도는 그대로 둔 채 팔 끝을 화면 밖으로 보냄
+  _ax.copy(base).multiplyScalar(0.01).sub(camera.position).normalize();
+  for (let k = 0; k < 16; k++) {
+    _a.copy(base).addScaledVector(arm, 125).multiplyScalar(0.01);
+    const f = -_b.copy(_a).applyMatrix4(camera.matrixWorldInverse).z * Math.tan((camera.fov * Math.PI) / 360);
+    if (f <= 0.02) break;
+    _a.project(camera); // 내려 그린 만큼(view offset)까지 들어간 화면 좌표
+    const rx = ARM_END_R / (f * camera.aspect), ry = ARM_END_R / f; // 팔 끝의 굵기만큼 더 바깥에 있어야 끝면이 안 보임 (좁은 화면은 가로가 좁아 굵기가 화면 좌표로 큼)
+    if (Math.abs(_a.x) > 1 + rx || Math.abs(_a.y) > 1 + ry) break;
+    arm.addScaledVector(_ax, -arm.dot(_ax) * 0.25).normalize();
+  }
+  return before.angleTo(arm); // 돌린 각도 — 손목이 꺾일 수 있는 한도를 이만큼 늘려 줌(늘리지 않으면 팔이 손 방향으로 되돌아가 각도가 안 맞음)
+}
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   W = w; H = h;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.updateProjectionMatrix();
   mats.forEach((m) => m.resolution.set(w, h));
   sketch.resize(w, h); soft.resize(w, h); held.resize(w, h); boardSketch.resize(w, h);
   // 도착했을 때의 거리: 두 제품이 놓인 판이 화면 안에 다 들어오도록 (좁은 화면에서는 더 물러섬)
-  endZ = Math.max(NEAR, 0.44 / (Math.tan((FOV_NEAR * Math.PI) / 360) * camera.aspect));
+  // 세로 화면: 판 전체(반폭 0.44)를 다 담으려고 물러서면 팔이 아주 길게 보이므로, 두 제품과 그 옆 여백(반폭 0.29)까지만 담고 판의 양 끝은 화면 밖으로 나가게 둠
+  const fit = camera.aspect < 1 ? Math.max(0.29, 0.44 - (1 - camera.aspect) * 0.4) : 0.44;
+  endZ = Math.max(NEAR, fit / (Math.tan((FOV_NEAR * Math.PI) / 360) * camera.aspect));
+  // 세로로 긴 화면(휴대폰·좁은 창): 장면을 아래로 내려 그림. 그대로 두면 판이 화면 중간에 떠 있고 그 아래가 빈 바닥이라, 화면 아래에서 올라오는 팔이 아주 길게 보임
+  // (2026-12-03 수정) 이전: 화면 비율로 정한 고정 값(최대 16%)만큼 내림 → 아주 좁은 창(가로:세로 0.3)에서는 판이 화면 77% 높이에 머물러 팔이 여전히 길었음.
+  // 지금: 도착했을 때 판의 앞쪽 아래 모서리가 화면의 BOARD_AT 높이에 오도록 내릴 양을 계산함. 가로:세로 0.8 에서 0, 0.45 이하에서 다 내림
+  let down = 0;
+  if (camera.aspect < 0.8) {
+    const c = camera.clone(); c.clearViewOffset(); c.fov = FOV_NEAR; c.position.set(0, EYE, endZ); c.lookAt(0, EYE - 0.02, 0);
+    c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const p = new THREE.Vector3(0, TOP - BOARD_TH, BZ + PR).project(c), at0 = (1 - p.y) / 2; // 내리지 않았을 때 판 아래 모서리의 높이(화면 위에서부터 비율)
+    const BOARD_AT = 0.86;
+    down = Math.max(0, (BOARD_AT - at0) * ease(clamp((0.8 - camera.aspect) / 0.35)));
+  }
+  if (down) camera.setViewOffset(w, h, 0, -down * h, w, h); else if (camera.view) camera.clearViewOffset();
+  camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize);
 
@@ -1294,6 +1346,7 @@ const out = { k: 1, A: { x: 0.4, y: 0.5 }, B: { x: 0.6, y: 0.5 } };
 const P = V(0, 0, 0), v = V(0, 0, 0), look = V(0, 0, 0), elbow = V(0, 0, 0), hp = V(0, 0, 0), prod = V(0, 0, 0);
 const Qo = new THREE.Quaternion(), hq = new THREE.Quaternion(), euler = new THREE.Euler();
 const SWINGS = 2; // 제품을 들고 좌우로 오가는 횟수
+let energyK = 1; // 배경(말)에 전하는 손 빠르기의 배율 (아래 커서 부분에서 정함)
 const NEAR_HOLD = 0.27, HOLD_LIFT = 0.0; // (드는 높이는 0.12 에서 0 으로 낮춤: 높이 들면 제품과 손이 화면 가운데의 말·천·배경을 가림. 이 높이에서는 손 아래쪽과 팔뚝이 화면 아래로 조금 잘림) 쥔 제품을 보는 사람 쪽으로 가져오는 거리, 들어 올리는 높이 (m)
 // 손이 도는 각도(rad): 0 이면 손바닥이 제품의 옆면을 똑바로 향하고, 클수록 손이 제품 앞으로 돎. 팔과 한 줄이 되는 값. 집을 때도 들고 있을 때도 같음
 const GRIP_TURN = 0.05;
@@ -1306,6 +1359,7 @@ const ARM_BOARD_IN = V(0.2, -0.04, 0.98).normalize(), ARM_BOARD = V(0.09, -0.04,
 // 같은 방향으로 계속 뻗으면 손이 제품에 가까워질수록 화면에서 팔이 점점 수직으로 서 보이므로, 다가오면서 팔꿈치가 바깥으로 조금 벌어지게 해 쥘 때도 비스듬하게(세로에서 35도쯤) 둠
 const PALM_OFF = 8; // 손바닥이 제품에서 떨어져 출발하는 거리(cm)
 const ARM_BODY = 0.75; // 팔이 손 방향에서 몸 쪽(팔꿈치)으로 기우는 정도 (0: 손과 완전히 한 줄, 1: 손과 상관없이 팔꿈치 쪽으로). 화면에서 세로 기준 28도쯤 — 처음 그림(40도)과 사용자가 그려 준 선(16도)의 가운데
+const ARM_FIT_NARROW = false; // 좁은 화면에서 팔 끝이 화면 밖에 놓이도록 팔을 눕히던 처리 (2026-12-03 끔: 각도가 화면마다 달라져 어색함)
 const ARM_SWING = 0.2; // 흔들 때 손이 안쪽으로 가장 기울었을 때 팔을 손목 중심으로 돌리는 각도(rad, 약 11도)
 const ARM_BODY_ID = { A: 0.5, B: ARM_BODY }; // 제품 A 는 팔을 손 방향에 조금 더 맞춤(0.5) — 손목이 덜 꺾여 손과 팔의 이음새가 매끄러움
 const cur = { x: 0, y: 0 }, ARM = V(0, 0, 1), ARM_OUT = V(-0.5, -0.75, 0.43).normalize(), ELBOW = V(-32, -45, -38), // ELBOW: 눈에서 본 팔꿈치의 자리(cm) — 바깥으로 32, 아래로 45, 앞으로 38. 팔뚝이 화면의 아래 구석에서 비스듬히 올라옴(스케치의 팔 방향)
@@ -1356,6 +1410,9 @@ function update(s) {
     const my = clamp(camera.position.y - s.cy * tanV * dist - PRODUCT[id].h * 0.55 - TOP, -0.03, 0.13); // 위아래는 판보다 3cm 아래 ~ 13cm 위까지만 (더 올리면 팔이 떠 보이고 배경을 가림)
     cur.w = (cur.w || 0) + ((s.cw || 0) * up - (cur.w || 0)) * 0.07; // 커서를 따르는 정도: 움직이면 서서히 1, 멈추면 서서히 0
     cur.x += (mx - cur.x) * 0.16; cur.y += (my - cur.y) * 0.16;
+    // 말(A)의 질주 세기에 들어가는 손 빠르기 보정: 커서로 옮기는 폭이 예전(±12cm)보다 훨씬 넓어져(화면 폭의 80%, 16:9 에서 ±28cm) 같은 마우스 움직임에도 말이 예전보다 쉽게 풀어져 흩어졌음.
+    // 커서를 따르는 동안에만 빠르기를 예전 폭 기준으로 줄여 전달함 (스크롤이 정한 길의 빠르기는 그대로)
+    energyK = lerp(1, clamp(0.12 / (0.8 * halfW), 0.25, 1), cur.w || 0);
 
     // 아래 값은 '왼쪽 제품' 기준. 오른쪽 제품은 m 으로 좌우를 뒤집음
     const px0 = -PX + 0.05 * up + (PX + 0.05) * sweep; // 스크롤이 정한 길: 가운데를 지나 반대편 10cm 까지 갔다가 돌아옴(20cm)
@@ -1397,8 +1454,24 @@ function update(s) {
       // 팔이 그대로 서 있으면 기운 손만 손목에서 안쪽으로 꺾인 것처럼 보임 (사용자 지적). 돌리는 축은 눈에서 손목을 보는 방향
       const swing = ARM_SWING * Math.max(0, turn);
       if (swing > 0) ARM.applyAxisAngle(v.set(camera.position.x * m * 100, camera.position.y * 100, camera.position.z * 100).sub(T1).negate().normalize(), swing);
-      // 카메라가 멀리 물러서는 좁은 화면에서는 팔이 화면 안에서 끝나 보이지 않도록, 끝이 화면 밖에 놓일 때까지 아래·바깥으로 눕힘
-      for (let k = 0; k < 12; k++) {
+      // 좁은 화면: 팔이 화면에서 '넓은 화면과 같은 각도'로 보이게 맞춤 (2026-12-03, 사용자: "좁아지면 팔이 화면 안으로 더 꺾여 들어와 비정상적. 잘려 보이더라도 큰 화면 각도 유지")
+      //   좁은 화면에서는 카메라가 멀리 물러나 있어, 보는 사람 쪽으로 뻗은 같은 3D 팔도 화면에서는 다른 각도로 보임(오른쪽 아래로 눕고 팔 끝까지 보임).
+      //   → 넓은 화면의 카메라 자리(REF_END)에서 본 팔의 화면 각도를 구하고, 지금 카메라에서도 그 각도가 되도록 눈→손목 축을 중심으로 팔을 돌림 (깊이 방향 성분은 그대로)
+      const mw = lerp(WRIST_BOARD, WRIST_HELD, up) + swing; // 손목이 꺾일 수 있는 최대 각도
+      let fixed = 0;
+      if (endZ > REF_END + 0.01) {
+        // 넓은 화면이었다면 팔이 향했을 방향(ARMR): 위와 같은 계산을 카메라만 넓은 화면의 자리(zr)에 두고 다시 함
+        const zr = camera.position.z - endZ + REF_END;
+        ARMR.set(camera.position.x * m * 100 + ELBOW.x, camera.position.y * 100 + ELBOW.y, zr * 100 + ELBOW.z);
+        ARMR.x += (P.x * m + PX) * 100; ARMR.y += (P.y - TOP) * 100; ARMR.z += (P.z - PZ) * 100;
+        ARMR.sub(T1).normalize().lerpVectors(look, ARMR, ARM_BODY_ID[id]).normalize();
+        ARMR.lerp(v.copy(ARM_BOARD_IN).lerp(ARM_BOARD, reach * reach), 1 - up).normalize();
+        if (swing > 0) ARMR.applyAxisAngle(v.set(camera.position.x * m * 100, camera.position.y * 100, zr * 100).sub(T1).negate().normalize(), swing);
+        clampWrist(ARMR, look, mw); clampWrist(ARM, look, mw); // 손목 한도 안으로 (place 가 하는 것과 같게) — 실제로 보일 방향끼리 비교
+        fixed = matchArmAngle(T1, ARM, ARMR);
+      }
+      // (이전) 좁은 화면에서 팔 끝이 화면 밖에 놓일 때까지 팔을 아래·바깥으로 눕히던 처리 — 2026-12-03 끔 (각도가 화면마다 달라져 어색함). 되살리려면 ARM_FIT_NARROW = true
+      if (ARM_FIT_NARROW) for (let k = 0; k < 12; k++) {
         T2.copy(T1).addScaledVector(ARM, 115).multiplyScalar(0.01); T2.x *= m;
         T2.applyMatrix4(camera.matrixWorldInverse);
         const f = -T2.z * Math.tan((camera.fov * Math.PI) / 360);
@@ -1406,7 +1479,7 @@ function update(s) {
         ARM.lerp(ARM_OUT, 0.18).normalize();
       }
       elbow.copy(hp).addScaledVector(ARM, 40);
-      limb.place(hq, hp, elbow, lerp(WRIST_BOARD, WRIST_HELD, up) + swing);
+      limb.place(hq, hp, elbow, mw + fixed);
     }
     grow(id, g, prod, up);
   } else if (s.glow > 0.001) {
