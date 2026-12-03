@@ -4,7 +4,7 @@
 // 둘 다 매장의 '안쪽만' 어두운 무대로 바뀐 자리에서 보임. 무대의 벽·천장·바닥과 경계가 조각으로 풀리는 방식은 이전 World A 의 것을 그대로 씀(store3d.js 가 넘겨줌).
 // 입력은 손이 든 제품: 화면에서의 자리(-1~1)와 그 빠르기 — PoC 에서 마우스가 하던 일을 그대로 대신함.
 import * as THREE from "three";
-import { createHorse } from "./horse.js?v=1203h3";
+import { createHorse } from "./horse.js?v=1204b1";
 import { createSilk } from "./silk.js?v=1202w1";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -244,6 +244,15 @@ export function createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo, wal
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     const floor = new THREE.Mesh(g, shellMat); floor.frustumCulled = false; scene.add(floor); floorMesh = floor;
   }
+  // (2026-12-04) 방의 벽·바닥이 말을 가리지 않게 함 — 사용자: "말이 왼쪽·오른쪽으로 많이 가면 상반신 절반이 잘려 보임".
+  //   매장 벽이 안쪽으로 좁아져 말이 달리는 깊이에서 방은 ±3.7m 뿐이고, 몸길이 3.4m 인 말이 끝으로 가면 벽 쪽 절반(머리 또는 꼬리)이 벽 뒤로 들어가 깊이에서 가려졌음.
+  //   이 방의 면은 초원 그림을 비추는 창일 뿐이므로(천(B)도 같은 이유로 가리지 않음), 면의 색은 깊이를 쓰지 않고 먼저 그리고,
+  //   면의 깊이는 말의 반짝임을 다 그린 뒤에 따로 씀(매장 그림에 얹을 때 쓰는 깊이는 그대로 → 손·제품·판과의 앞뒤는 이전과 같음)
+  for (const m of [meadowMat, canyonMat]) m.depthWrite = false;
+  {
+    const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, transparent: true });
+    for (const src of [shell, floorMesh]) { const d = new THREE.Mesh(src.geometry, depthOnly); d.frustumCulled = false; d.renderOrder = 20; scene.add(d); }
+  }
 
   // ── 제품 A: 야생마
   const horse = { E: 0, D: 0, phase: 0.1, th: 2.2, dir: 1, dirS: 1, fx: 1, fz: 0, x: PATH.cx + PATH.rx * Math.cos(2.2), z: PATH.cz + PATH.rz * Math.sin(2.2), v: 0, steer: 0 };
@@ -343,7 +352,7 @@ export function createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo, wal
 
   // ── 손이 든 제품 → 입력. nd = 제품의 화면 자리(-1~1), sv = 화면 기준 빠르기(1초에 화면 높이의 절반을 가면 1)
   const nd = { x: 0, y: 0, sv: 0, has: false };
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), BOXT = new Float32Array(16); // BOXT: 말의 몸 상자 여덟 귀퉁이의 화면 자리(보는 쪽 기준 기울기)
   let last = 0;
 
   // id: "A" | "B", g: 가상 공간이 자라난 정도(0~1), hold: 제품을 들고 있는 정도(0~1), prod: 제품의 자리(공간), front: 무대가 나와 있는 깊이
@@ -446,11 +455,28 @@ export function createWorlds({ A_UNI, A_HEAD, A_CUT, A_END, A_VERT, roomGeo, wal
         const tanV = Math.tan((camera.fov * Math.PI) / 360), ppm0 = H / 2 / tanV / (camera.position.z - PATH.cz);
         EU.uTan.value.set(tanV * camera.aspect, tanV); EU.uRes.value.set(W * dpr, H * dpr); EU.uCell.value = Math.max(4, (322 * SCALE * ppm0) / 72) * dpr;
         v3.set(horse.x, 0.85, horse.z).applyMatrix4(camera.matrixWorldInverse);
-        const bx = v3.x / -v3.z, by = v3.y / -v3.z, Rt = (0.31 + 0.16 * smooth(0.05, 0.85, horse.E)) * smooth(0.15, 0.6, g); // 창의 반지름: 0.40~0.66 → 0.31~0.47 (2026-12-02: 범위가 너무 크다는 지적)
+        let bx = v3.x / -v3.z, by = v3.y / -v3.z;
+        const Rt = (0.31 + 0.16 * smooth(0.05, 0.85, horse.E)) * smooth(0.15, 0.6, g); // 창의 반지름: 0.40~0.66 → 0.31~0.47 (2026-12-02: 범위가 너무 크다는 지적)
+        // (2026-12-04) 창을 말의 몸에 맞춤 — 사용자: "천천히 해도 말 상체가 양쪽 끝에서 잘려 보임". 말의 반짝임은 흰색이라 창 밖(흰 종이)에서는 안 보임.
+        //   창이 가장 작을 때(0.31) 말보다 작아, 머리와 엉덩이 윗선이 창의 일렁이는 테두리에 걸려 사라졌음 → 이번 자세의 몸 상자(Hs.box)를 화면에 옮겨,
+        //   창의 가운데를 몸의 가운데로 두고, 몸의 네 귀퉁이가 테두리가 일렁여도 닿지 않는 안쪽(타원 반지름의 0.6 안)에 들도록 반지름을 키움
+        const Hb = Hs && Hs.box, bt = BOXT;
+        if (Hb && Hb[3] > Hb[0]) {
+          let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+          for (let c = 0; c < 8; c++) {
+            v3.set(Hb[c & 1 ? 3 : 0], Hb[c & 2 ? 4 : 1], Hb[c & 4 ? 5 : 2]).applyMatrix4(camera.matrixWorldInverse);
+            const tx = v3.x / -v3.z, ty = v3.y / -v3.z; bt[c * 2] = tx; bt[c * 2 + 1] = ty;
+            x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
+          }
+          bx = (x0 + x1) / 2; by = (y0 + y1) / 2;
+        }
         if (!blob.has) { blob.x = bx; blob.y = by; blob.has = true; }
         const ox = blob.x, oy = blob.y;
         blob.x = damp(blob.x, bx, 8, dt); blob.y = damp(blob.y, by, 8, dt); blob.vx = (blob.x - ox) / dt; blob.vy = (blob.y - oy) / dt;
-        blob.r = damp(blob.r, Rt, Rt > blob.r ? 3.2 : 0.8, dt);
+        let need = 0;
+        if (Hb && Hb[3] > Hb[0]) for (let c = 0; c < 8; c++) need = Math.max(need, Math.hypot((bt[c * 2] - blob.x) / 1.5, bt[c * 2 + 1] - blob.y) / 0.6); // 창이 뒤따라오며 어긋난 만큼도 포함
+        const Rn = Math.max(Rt, need * smooth(0.15, 0.6, g));
+        blob.r = damp(blob.r, Rn, Rn > blob.r ? (need > blob.r ? 8 : 3.2) : 0.8, dt);
         EU.uBlob.value.set(blob.x, blob.y, blob.r, horse.E);
         stepEdge(dt, t, horse.E, horse.dirS);
       }

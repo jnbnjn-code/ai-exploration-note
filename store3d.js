@@ -8,7 +8,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { INK, PAPER, LINE_W, makeSketch, makeLimb, loadHand } from "./hand3d.js?v=1203T2";
 import { createCat, createPaw } from "./cat.js?v=1203s"; // ?v=: 브라우저가 예전 파일을 붙들고 있지 않게 (고칠 때마다 index.html 과 함께 같은 값으로 올림)
-import { createWorlds } from "./p4worlds.js?v=1203g2";
+import { createWorlds } from "./p4worlds.js?v=1204w1";
 
 const store = document.getElementById("store");
 const canvas = document.createElement("canvas");

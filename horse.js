@@ -123,7 +123,7 @@ export async function createHorse(THREE, { url = 'assets/horse/Horse.glb', count
   const group = new THREE.Group(); group.add(mesh, points);
 
   const H = {
-    group, N, flying: 0, lift: 0,
+    group, N, flying: 0, lift: 0, box: new Float32Array(6), // box: 이번 자세의 몸이 차지하는 공간 상자 [x0,y0,z0,x1,y1,z1] (초원의 창을 몸에 맞추는 데 씀)
     setView(w, h, cell) { PU.uRes.value.set(w, h); PU.uCell.value = cell; },
     setClip(z) { PU.uClipZ.value = z; },
     setGamma(g) { PU.uGamma.value = g; },
@@ -134,13 +134,16 @@ export async function createHorse(THREE, { url = 'assets/horse/Horse.glb', count
         const f = s.phase * K, i1 = Math.floor(f) % K, u = f - Math.floor(f), u2 = u * u, u3 = u2 * u;
         const F0 = frames[(i1 + K - 1) % K], F1 = frames[i1], F2 = frames[(i1 + 1) % K], F3 = frames[(i1 + 2) % K];
         const w0 = -0.5 * u3 + u2 - 0.5 * u, w1 = 1.5 * u3 - 2.5 * u2 + 1, w2 = -1.5 * u3 + 2 * u2 + 0.5 * u, w3 = 0.5 * u3 - 0.5 * u2;
-        let low = 1e9;
+        let low = 1e9, x0 = 1e9, x1 = -1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
         for (let q = 0; q < nv * 3; q += 3) {
           const mx = w0 * F0[q] + w1 * F1[q] + w2 * F2[q] + w3 * F3[q], my = w0 * F0[q + 1] + w1 * F1[q + 1] + w2 * F2[q + 1] + w3 * F3[q + 1], mz = w0 * F0[q + 2] + w1 * F1[q + 2] + w2 * F2[q + 2] + w3 * F3[q + 2];
           const lx = (mz + 18) * s.scale, lz = mx * s.scale;
           pos[q] = s.x + lx * fx - lz * fz; pos[q + 1] = s.y + my * s.scale; pos[q + 2] = s.z + lx * fz + lz * fx;
           if (pos[q + 1] < low) low = pos[q + 1];
+          if (pos[q] < x0) x0 = pos[q]; if (pos[q] > x1) x1 = pos[q]; if (pos[q + 1] > y1) y1 = pos[q + 1];
+          if (pos[q + 2] < z0) z0 = pos[q + 2]; if (pos[q + 2] > z1) z1 = pos[q + 2];
         }
+        H.box[0] = x0; H.box[1] = low; H.box[2] = z0; H.box[3] = x1; H.box[4] = y1; H.box[5] = z1;
         H.lift = (low - s.y) / U;
         gn.fill(0);
         for (let k = 0; k < nt; k++) {
