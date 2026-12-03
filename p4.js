@@ -5,7 +5,6 @@
   const stage = document.getElementById("stage");
   if (!stage) return;
   const hint = document.getElementById("hint");
-  const worldTag = document.getElementById("worldTag");
   const labels = { A: stage.querySelector(".product-a"), B: stage.querySelector(".product-b") };
 
   // 고정 구간(0~1) 가운데 손이 제품을 다루는 범위. 앞 절반은 제품 A, 뒤 절반은 제품 B (glasses.js 의 배분과 맞춤)
@@ -14,10 +13,6 @@
   // 제품을 들고 흔드는 구간(장면 진행 0.38~0.72)만 스크롤을 길게 씀(원래의 1.4 × 1.8 = 2.52배). 집고 내려놓는 구간의 스크롤 길이는 그대로
   const W0 = 0.2505, W1 = 0.8154; // 늘어난 구간의 시작·끝 (스크롤 기준)
   const warp = (v) => (v < W0 ? (v / W0) * 0.38 : v < W1 ? 0.38 + ((v - W0) / (W1 - W0)) * 0.34 : 0.72 + ((v - W1) / (1 - W1)) * 0.28);
-  const WORLD = {
-    A: "World A (임시) — 매장 안쪽에서 반짝임의 야생마가 달림",
-    B: "World B (임시) — 매장 안쪽에 거대한 천이 드리워 펄럭임",
-  };
   const HINT = {
     explore: "스크롤하면 오브제를 집어 듭니다",
     pickup: "",
@@ -41,7 +36,6 @@
 
   let state = "";
   function setState(next, id) {
-    if (id) worldTag.textContent = WORLD[id];
     if (next === state) return;
     state = next;
     stage.dataset.state = next;

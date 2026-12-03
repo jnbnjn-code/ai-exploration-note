@@ -117,10 +117,6 @@ figcaption strong { display: block; font-weight: 600; }
 .plinth[data-for="A"] { left: 36%; }
 .plinth[data-for="B"] { left: 64%; }
 .world { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: circle(0 at 50% 50%); z-index: 2; }
-.stage-tag { position: absolute; right: var(--mx); bottom: 4rem; font-size: 1.2rem; color: var(--ui-mute); }
-.stage-tag-world { z-index: 2; opacity: 0; transition: opacity 0.4s; }
-.stage[data-state="interact"] .stage-tag-world { opacity: 1; }
-.stage[data-state="interact"] .stage-tag-store { opacity: 0; }
 
 .product {
   position: absolute; left: 0; top: 0; border: 0; background: none; cursor: pointer;
@@ -159,7 +155,6 @@ figcaption strong { display: block; font-weight: 600; }
 /* 켜질 때 굵어져도 옆 글자가 밀리지 않게: 각 단계의 자리 폭을 처음부터 굵은 글자 기준으로 잡아 둠 (보이지 않는 굵은 글자를 높이 0 으로 깔) */
 .steps li { display: flex; flex-direction: column; align-items: center; }
 .steps li::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 500; }
-.concept { position: absolute; right: var(--mx); top: 4rem; z-index: 5; font-size: 1.3rem; color: var(--ui-mute); pointer-events: none; }
 .hint { position: absolute; left: 0; right: 0; bottom: 4rem; z-index: 5; text-align: center; font-size: 1.5rem; color: var(--ui); pointer-events: none; transition: color 0.4s; }
 
 /* P5: 흐려진 무대 위의 레이어 */
@@ -301,8 +296,6 @@ figcaption strong { display: block; font-weight: 600; }
   .stage-head .head-body p { font-size: 1.4rem; line-height: 2.3rem; }
   .stage-head .head-body p + p { margin-top: 1.4rem; }
   .steps { top: 2.4rem; gap: 1.4rem; font-size: 1.1rem; }
-  .concept { top: auto; bottom: 1.6rem; font-size: 1.1rem; }
-  .stage-tag { display: none; }
   .hint { bottom: 4.4rem; font-size: 1.4rem; }
   .product-a i { width: 7rem; height: 10rem; }
   .product-b i { width: 9rem; height: 6.75rem; }
@@ -331,7 +324,6 @@ figcaption strong { display: block; font-weight: 600; }
   .stage-head { padding-top: 6rem; }
   .stage-head .head-body { display: none; }
   .hint { bottom: 1.6rem; }
-  .concept { bottom: auto; top: 2.4rem; }
 }
 /* 매장 화면에서 글자가 공간의 선(벽·줄·진열)과 겹쳐도 읽히도록 글자 주변을 바탕색으로 번지게 */
 .stage[data-state="explore"] .hint, .stage .stage-head, .stage .product span { text-shadow: 0 0 0.4rem var(--bg), 0 0 0.4rem var(--bg), 0 0 0.8rem var(--bg), 0 0 0.8rem var(--bg); }
@@ -375,8 +367,6 @@ figcaption strong { display: block; font-weight: 600; }
 .stage.intro .steps, .stage.intro .product span, .stage.intro .hint { opacity: 0; transition-duration: 0.4s; }
 /* 제품을 들고 있는 동안: 마우스 커서를 숨기고 손이 커서 역할을 함 */
 .stage.holding, .stage.holding * { cursor: none; }
-/* Figma 에서 뺀 글자: Concept Simulation, 임시 매장·가상 공간 이름표 */
-.concept, .stage-tag { display: none; }
 @media (max-width: 900px) { .dbr { display: none; } }
 /* (이전에는 769px 이상에만 적용해, 좁은 화면에서는 예전 디자인이 나왔음. 이제 모든 폭의 기본값이고, 좁은 화면은 맨 아래에서 다시 맞춤) */
   /* 단계 표시: 위 가운데 */

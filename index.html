@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Object Worlds — Jo Beomjun</title>
-<link rel="stylesheet" href="styles.css?v=1203q1">
+<link rel="stylesheet" href="styles.css?v=1204r1">
 </head>
 <body>
 
@@ -28,7 +28,7 @@
       <h2><span class="latin">Apple Object Tracking</span><br>실물 움직임에 반응하는 가상 공간</h2>
     </div>
     <div class="slide-body">
-      <p>Apple Object Tracking은 실물 객체를 식별하고 위치와 움직임을 추적하는 기술입니다. 2026년 움직이는 객체의 추적 기능이 확장되고 iPhone에서도 활용할 수 있게 되면서, 실물의 움직임을 가상 콘텐츠의 반응으로 연결할 가능성에 주목했습니다.</p>
+      <p>Apple Object Tracking은 머신러닝을 기반으로 사전에 학습한 실물 객체를 식별하고 위치와 움직임을 추적하는 기술입니다. 2026년 움직이는 객체의 추적 기능이 확장되고 iPhone에서도 활용할 수 있게 되면서, 실물의 움직임을 가상 콘텐츠의 반응으로 연결할 가능성에 주목했습니다.</p>
     </div>
     <div class="panels cols-2">
       <div class="panel"><div class="panel-in">
@@ -138,10 +138,8 @@
       <div class="store-floor"></div>
       <div class="plinth" data-for="A"></div>
       <div class="plinth" data-for="B"></div>
-      <span class="stage-tag stage-tag-store">기본 매장 (임시)</span>
     </div>
     <canvas class="world" id="world"></canvas>
-    <span class="stage-tag stage-tag-world" id="worldTag"></span>
     <button class="drop" id="drop" type="button" tabindex="-1">내려놓기</button>
     <button class="product product-a" data-id="A" type="button" tabindex="-1" aria-hidden="true"><i></i><span><b>Object A</b><em>Untamed</em><small>Meadow Grass Radiant</small></span></button>
     <button class="product product-b" data-id="B" type="button" tabindex="-1" aria-hidden="true"><i></i><span><b>Object B</b><em>Veil</em><small>Breeze Sunset Stillness</small></span></button>
@@ -151,7 +149,6 @@
       <li data-step="interact" data-label="03 Interact">03 Interact</li>
       <li data-step="return" data-label="04 Return">04 Return</li>
     </ol>
-    <p class="concept">Concept Simulation</p>
     <p class="hint" id="hint" aria-live="polite"></p>
   </div>
   <div class="glasses" id="glasses" aria-hidden="true">
@@ -200,7 +197,7 @@
 <script src="smooth.js?v=1202t1"></script>
 <script src="deck.js?v=1203n5"></script>
 
-<script src="p4.js?v=1203q1"></script>
+<script src="p4.js?v=1204r1"></script>
 <script src="glasses.js?v=1203a1"></script>
 <script type="importmap">{ "imports": {
   "three": "./vendor/three/three.module.min.js",
